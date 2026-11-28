@@ -929,6 +929,47 @@ function changePassword(){
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function(){});
 boot();
+
+// ── التحديث التلقائي: كل الأجهزة تكتشف النسخة الجديدة بعد النشر ─────
+(function(){
+  if (location.hostname === 'localhost' && !/updtest/.test(location.search)) return;
+  var files = ['/index.html', '/core/core.js', '/core/shared.js', '/core/modules.js', '/core/ui.css', '/core/ui.js', '/core/calc.js']
+    .concat((window.ALL_MODULES || []).map(function(m){ return m.path; }).filter(Boolean));
+  var base = null, shown = false, lastInput = Date.now();
+  ['mousemove', 'keydown', 'click', 'touchstart'].forEach(function(ev){ window.addEventListener(ev, function(){ lastInput = Date.now(); }, { passive: true }); });
+  function stamp(){
+    return Promise.all(files.map(function(p){
+      return fetch(p, { method: 'HEAD', cache: 'no-store' }).then(function(r){ return r.ok ? (r.headers.get('etag') || r.headers.get('last-modified') || '') : ''; }).catch(function(){ return null; });
+    })).then(function(v){ return v.indexOf(null) >= 0 ? null : v.join('|'); });
+  }
+  function banner(){
+    if (shown) return; shown = true;
+    var b = document.createElement('div');
+    b.id = 'updBanner';
+    b.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9999;background:#0f2942;color:#fff;padding:10px 16px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;max-width:92vw';
+    b.innerHTML = '<i class="fa-solid fa-circle-arrow-up" style="color:#64b5f6"></i><span>يوجد تحديث جديد للنظام</span>' +
+      '<button style="background:#1e88e5;color:#fff;border:none;border-radius:8px;padding:6px 14px;font:inherit;cursor:pointer">تحديث الآن</button>' +
+      '<button title="لاحقاً" style="background:none;border:none;color:#cbd5e1;font-size:18px;cursor:pointer">&times;</button>';
+    b.children[2].onclick = function(){ location.reload(); };
+    b.children[3].onclick = function(){ b.remove(); };
+    document.body.appendChild(b);
+  }
+  function check(){
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function(r){ if (r) r.update(); }).catch(function(){});
+    stamp().then(function(s){
+      if (!s) return;
+      if (base === null) { base = s; return; }
+      if (s === base) return;
+      // الجهاز غير مستخدم (التبويب مخفي أو لا حركة منذ 10 دقائق) → تحديث مباشر، وإلا نعرض تنبيهاً
+      if (document.hidden || Date.now() - lastInput > 10 * 60000) location.reload();
+      else banner();
+    });
+  }
+  check();
+  setInterval(check, 3 * 60000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
+  window.__allUpdateCheck = check;
+})();
 </script>
 </body>
 </html>
