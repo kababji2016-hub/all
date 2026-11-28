@@ -331,7 +331,7 @@ tr:last-child td{border-bottom:0}
         <div class="panel">
           <div class="panel-head">
             <h3><i class="fas fa-users-gear" style="color:var(--accent)"></i> المستخدمون والصلاحيات</h3>
-            <button class="btn btn-primary" onclick="openUserModal()"><i class="fas fa-user-plus"></i> مستخدم جديد</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-light" onclick="openUserModal(null,true)"><i class="fas fa-desktop"></i> جهاز بدخول تلقائي</button><button class="btn btn-primary" onclick="openUserModal()"><i class="fas fa-user-plus"></i> مستخدم جديد</button></div>
           </div>
           <div class="tbl-wrap">
             <table>
@@ -419,14 +419,15 @@ tr:last-child td{border-bottom:0}
     <input type="hidden" id="umUid">
     <div class="grid2">
       <div class="field"><label>الاسم الظاهر</label><input id="umName"></div>
-      <div class="field"><label>اسم المستخدم</label><input id="umUser" autocomplete="off"><div class="hint">يمكن أن يكون عربياً — لا يمكن تغييره لاحقاً</div></div>
+      <div class="field" id="umUserField"><label>اسم المستخدم</label><input id="umUser" autocomplete="off"><div class="hint">يمكن أن يكون عربياً — لا يمكن تغييره لاحقاً</div></div>
     </div>
     <div class="grid2" id="umPassRow">
-      <div class="field"><label>كلمة المرور</label><input id="umPass" type="password" autocomplete="new-password"><div class="hint">6 أحرف على الأقل</div></div>
+      <div class="field" id="umPassField"><label>كلمة المرور</label><input id="umPass" type="password" autocomplete="new-password"><div class="hint">6 أحرف على الأقل</div></div>
       <div class="field"><label>نوع الحساب</label>
         <select id="umRole" onchange="syncRoleUI()"><option value="user">مستخدم — حسب الأنظمة المحددة</option><option value="admin">مدير النظام — كل الصلاحيات</option></select>
       </div>
     </div>
+    <div id="umDeviceNote" class="setup-note hidden" style="margin-bottom:10px"><i class="fas fa-desktop"></i> حساب جهاز: لا يحتاج اسم مستخدم ولا كلمة مرور. بعد الحفظ تحصل على <b>رابط دخول تلقائي</b> تفتحه مرة واحدة على كل جهاز من أجهزة المكتب فيبقى مسجّلاً دائماً. حدّد الأنظمة التي تظهر على هذه الأجهزة.</div>
     <div id="umPermsWrap">
       <div class="field" style="margin-bottom:6px"><label>الأنظمة المسموحة</label></div>
       <div id="umPerms"></div>
@@ -437,6 +438,23 @@ tr:last-child td{border-bottom:0}
       <button class="btn btn-light" onclick="closeUserModal()">إلغاء</button>
     </div>
     <div id="umMsg" class="msg err hidden"></div>
+  </div>
+</div>
+
+<div id="devLinkModal" class="modal hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal-box">
+    <h3><i class="fas fa-link" style="color:var(--accent)"></i> رابط الدخول التلقائي — <span id="dlName"></span></h3>
+    <div class="field"><label>افتح هذا الرابط مرة واحدة على كل جهاز</label><input id="dlUrl" readonly dir="ltr" onclick="this.select()"></div>
+    <div class="setup-note" style="margin:8px 0">
+      <div>· الجهاز يدخل مباشرة ويبقى مسجّلاً دائماً، ويرى فقط الأنظمة المحددة لهذا الحساب.</div>
+      <div>· احتفظ بالرابط ولا ترسله خارج المؤسسة — من يملكه يدخل بنفس الصلاحيات.</div>
+      <div>· لا تفتحه على جهازك أنت، لأنه يسجّل خروجك ويُدخل الجهاز بحسابه.</div>
+      <div>· لإلغاء دخول كل الأجهزة: اضغط <b>إيقاف</b> بجانب هذا الحساب في قائمة المستخدمين.</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="copyDevLink()"><i class="fas fa-copy"></i> نسخ الرابط</button>
+      <button class="btn btn-light" onclick="$('devLinkModal').classList.add('hidden')">إغلاق</button>
+    </div>
   </div>
 </div>
 
@@ -496,6 +514,15 @@ function boot(){
   if (!C.configured) { showScreen('scrConfig'); return; }
   C.db.collection('core_meta').doc('bootstrap').get().then(function(b){
     if (!b.exists) { showScreen('scrSetup'); return; }
+    var auto = readAutoToken();
+    if (auto) {
+      history.replaceState(null, '', location.pathname + location.search);
+      return C.session().then(function(s){
+        if (s && s.profile && s.profile.username === auto.u) return s.profile;
+        return (s ? C.signOut() : Promise.resolve()).then(function(){ return C.signIn(auto.u, auto.p); });
+      }).then(function(p){ enterApp(p); toast('تم تسجيل دخول هذا الجهاز ✓ — سيبقى مسجّلاً دائماً','ok'); })
+        .catch(function(e){ loadPublicOrg(); showScreen('scrLogin'); showMsg('liMsg', 'رابط الدخول التلقائي غير صالح أو الحساب موقوف — ' + authErr(e)); });
+    }
     return C.session().then(function(s){
       if (s) { enterApp(s.profile); }
       else { loadPublicOrg(); showScreen('scrLogin'); setTimeout(function(){ $('liUser').focus(); },50); }
@@ -683,9 +710,10 @@ function renderUsers(){
       }).join('') || '<span style="color:var(--text3);font-size:.8rem">—</span>');
     var self = u.uid===me.uid;
     return '<tr><td><b>'+esc(u.name)+'</b>'+(self?' <span class="tag">أنت</span>':'')+'</td><td>'+esc(u.username)+'</td>'+
-      '<td>'+(u.role==='admin'?'<span class="tag admin">مدير النظام</span>':'<span class="tag">مستخدم</span>')+'</td>'+
+      '<td>'+(u.role==='admin'?'<span class="tag admin">مدير النظام</span>':(u.device?'<span class="tag"><i class="fas fa-desktop"></i> أجهزة — دخول تلقائي</span>':'<span class="tag">مستخدم</span>'))+'</td>'+
       '<td>'+mods+'</td><td>'+(u.active!==false?'<span class="tag on">فعّال</span>':'<span class="tag off">موقوف</span>')+'</td>'+
       '<td><div class="row-actions">'+
+        (u.device?'<button class="btn btn-primary" onclick="showDevLink(\''+esc(u.uid)+'\',\''+esc(u.name)+'\')"><i class="fas fa-link"></i> رابط الدخول</button>':'')+
         '<button class="btn btn-light" onclick="openUserModal(\''+esc(u.uid)+'\')"><i class="fas fa-pen"></i> تعديل</button>'+
         (self?'':(u.active!==false
           ?'<button class="btn btn-danger" onclick="setActive(\''+esc(u.uid)+'\',false)"><i class="fas fa-ban"></i> إيقاف</button>'
@@ -693,7 +721,8 @@ function renderUsers(){
       '</div></td></tr>';
   }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text3)">لا يوجد مستخدمون</td></tr>';
 }
-function openUserModal(uid){
+var umDevice = false;
+function openUserModal(uid, device){
   hideMsg('umMsg');
   var u = uid ? usersCache.filter(function(x){return x.uid===uid;})[0] : null;
   $('umTitle').textContent = u ? 'تعديل المستخدم' : 'مستخدم جديد';
@@ -714,6 +743,13 @@ function openUserModal(uid){
     return '<label class="mod-perm"><input type="checkbox" data-mod="'+esc(m.id)+'"'+(on?' checked':'')+'>'+
       '<span class="t"><i class="fas '+esc(m.icon)+'" style="color:'+esc(m.color)+'"></i>'+esc(m.title)+'</span>'+roleSel+'</label>';
   }).join('');
+  umDevice = !!(device || (u && u.device));
+  if (device && !u) $('umTitle').textContent = 'جهاز جديد — دخول تلقائي';
+  $('umUserField').classList.toggle('hidden', umDevice);
+  $('umPassField').classList.toggle('hidden', umDevice || !!u);
+  $('umDeviceNote').classList.toggle('hidden', !umDevice);
+  if (umDevice) { $('umRole').value = 'user'; $('umRole').disabled = true; }
+  if (device && !u) $('umName').placeholder = 'مثال: أجهزة المكتب'; else $('umName').placeholder = '';
   syncRoleUI();
   $('userModal').classList.remove('hidden');
   setTimeout(function(){ (u?$('umName'):$('umName')).focus(); },50);
@@ -747,6 +783,10 @@ function saveUser(){
       .catch(function(e){ showMsg('umMsg', authErr(e)); }).then(done);
     return;
   }
+  if (umDevice) {
+    if (!perms.modules.length) { done(); return showMsg('umMsg','حدّد نظاماً واحداً على الأقل لهذه الأجهزة'); }
+    username = 'device-' + randKey(8).toLowerCase(); pass = randKey(28); role = 'user';
+  }
   if (!username) { done(); return showMsg('umMsg','اسم المستخدم مطلوب'); }
   if (pass.length<6) { done(); return showMsg('umMsg','كلمة المرور 6 أحرف على الأقل'); }
   // ننشئ حساب الدخول عبر نسخة ثانوية من Firebase حتى لا تُستبدل جلسة المدير الحالية
@@ -760,13 +800,35 @@ function saveUser(){
       return secAuth.signOut().then(function(){
         return C.db.collection('core_users').doc(newUid).set({
           uid:newUid, username:username, name:name, email:email, role:role, active:true,
-          modules:perms.modules, moduleRoles:perms.moduleRoles,
+          modules:perms.modules, moduleRoles:perms.moduleRoles, device: !!umDevice,
           createdAt:firebase.firestore.FieldValue.serverTimestamp(), createdBy:me.uid
+        }).then(function(){
+          if (umDevice) return C.db.collection('core_devices').doc(newUid).set({ username:username, key:pass, createdAt:firebase.firestore.FieldValue.serverTimestamp() }).then(function(){ return newUid; });
         });
       });
     })
-    .then(function(){ closeUserModal(); toast('تمت إضافة المستخدم ✓','ok'); loadUsers(); })
+    .then(function(devUid){ var wasDev = umDevice; closeUserModal(); toast(wasDev?'تم إنشاء حساب الأجهزة ✓':'تمت إضافة المستخدم ✓','ok'); loadUsers(); if (wasDev && devUid) showDevLink(devUid, name); })
     .catch(function(e){ console.error(e); showMsg('umMsg', authErr(e)); }).then(done);
+}
+function randKey(n){ var a = new Uint8Array(n), c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', s = ''; crypto.getRandomValues(a); for (var i = 0; i < n; i++) s += c[a[i] % c.length]; return s; }
+function showDevLink(uid, name){
+  C.db.collection('core_devices').doc(uid).get().then(function(d){
+    if (!d.exists) return toast('لا يوجد رابط محفوظ لهذا الحساب','err');
+    var x = d.data(), tok = btoa(unescape(encodeURIComponent(JSON.stringify({ u: x.username, p: x.key })))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    $('dlName').textContent = name || '';
+    $('dlUrl').value = location.origin + '/#/auto=' + tok;
+    $('devLinkModal').classList.remove('hidden');
+  }).catch(function(e){ toast(authErr(e),'err'); });
+}
+function copyDevLink(){
+  var v = $('dlUrl').value;
+  (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function(){ toast('تم نسخ الرابط ✓','ok'); })
+    .catch(function(){ $('dlUrl').select(); document.execCommand('copy'); toast('تم نسخ الرابط ✓','ok'); });
+}
+function readAutoToken(){
+  var m = (location.hash || '').match(/^#\/?auto=([A-Za-z0-9_-]+)/);
+  if (!m) return null;
+  try { var b = m[1].replace(/-/g,'+').replace(/_/g,'/'); while (b.length % 4) b += '='; var o = JSON.parse(decodeURIComponent(escape(atob(b)))); return o && o.u && o.p ? o : null; } catch (e) { return null; }
 }
 function setActive(uid, active){
   var u = usersCache.filter(function(x){return x.uid===uid;})[0];

@@ -46,6 +46,11 @@ service cloud.firestore {
       allow delete: if isAdmin() && uid != request.auth.uid;
     }
 
+    // مفاتيح الدخول التلقائي لأجهزة المكتب: للمدير فقط
+    match /core_devices/{uid} {
+      allow read, write: if isAdmin();
+    }
+
     // الفروع الموحّدة لكل الأنظمة: القراءة والإضافة لأي حساب فعّال، التعديل والحذف للمدير
     match /core_branches/{id} {
       allow read: if isActive();
