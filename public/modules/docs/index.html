@@ -221,6 +221,10 @@
   .toast { background: #fff; color: var(--text); padding: 16px; border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,0.16); border-right: 6px solid var(--blue); display: flex; align-items: flex-start; gap: 14px; pointer-events: auto; animation: toastIn 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55); transition: all 0.3s ease; border: 1px solid var(--border); border-right-width: 6px; }
   @keyframes toastIn { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
   .toast.fade-out { transform: translateX(120%); opacity: 0; }
+  .toast { position: relative; overflow: hidden; }
+  .toast-timer { position: absolute; bottom: 0; right: 0; left: 0; height: 3px; background: currentColor; opacity: .25; transform-origin: right; animation: toastTimer linear forwards; }
+  .toast:hover .toast-timer { animation-play-state: paused; }
+  @keyframes toastTimer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
   .toast-icon { font-size: 24px; }
   .toast-content { flex: 1; }
   .toast-title { font-weight: 900; font-size: 14px; margin-bottom: 4px; color: #16213E; }
@@ -662,11 +666,19 @@ function showToast(title, desc, type = 'default') {
   if (type === 'warning') icon = '<i class="fa-solid fa-triangle-exclamation"></i>';
   if (type === 'error') icon = '<i class="fa-solid fa-circle-exclamation"></i>';
   t.innerHTML = `<div class="toast-icon">${icon}</div><div class="toast-content"><div class="toast-title">${title}</div><div class="toast-desc">${desc}</div></div><button class="toast-close" onclick="this.parentElement.remove()">&times;</button>`;
+  // يختفي تلقائياً بعد 10 ثوانٍ (يتوقف العدّ عند وضع المؤشر عليه)
+  const TOAST_MS = 10000;
+  const bar = document.createElement('div'); bar.className = 'toast-timer'; bar.style.animationDuration = TOAST_MS + 'ms';
+  t.appendChild(bar);
+  const hide = () => { if (!t.isConnected) return; t.classList.add('fade-out'); setTimeout(() => t.remove(), 350); };
+  let left = TOAST_MS, started = Date.now(), timer = setTimeout(hide, left);
+  t.addEventListener('mouseenter', () => { clearTimeout(timer); left -= Date.now() - started; });
+  t.addEventListener('mouseleave', () => { started = Date.now(); clearTimeout(timer); timer = setTimeout(hide, Math.max(left, 1500)); });
   c.appendChild(t);
   playNotificationSound(type);
 }
 function triggerSystemTestNotification() {
-  showToast('🚨 فحص الإنذار', 'هذا الإشعار ثابت حتى تغلقه بنفسك.', 'error');
+  showToast('🚨 فحص الإنذار', 'هذا الإشعار يختفي تلقائياً بعد 10 ثوانٍ.', 'error');
 }
 
 // ── تحميل البيانات ───────────────────────────────────────
