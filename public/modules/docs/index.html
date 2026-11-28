@@ -147,6 +147,28 @@
   .del-btn { background: #FDEDEC; border: 1px solid var(--red); color: var(--red); border-radius: 6px; padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: 'Tajawal', sans-serif; transition: all 0.2s; }
   .del-btn:hover { background: var(--red); color: #fff; }
 
+  /* ── متطلبات التجديد / الإصدار ───────────────────────── */
+  .req-btn { background: #fff; border: 1px solid #1A5276; color: #1A5276; border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: 'Tajawal', sans-serif; transition: all 0.2s; margin-left: 4px; white-space: nowrap; }
+  .req-btn:hover { background: #1A5276; color: #fff; }
+  .req-btn .rq-n { display: inline-block; min-width: 16px; padding: 0 4px; margin-right: 3px; border-radius: 8px; background: #e2e8f0; color: #334155; font-size: 10px; }
+  .req-btn.rq-done .rq-n { background: #1E8449; color: #fff; }
+  .req-btn.rq-part .rq-n { background: #D35400; color: #fff; }
+  .rq-info { background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 10px 14px; margin-bottom: 14px; font-size: 13px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .rq-prog { height: 6px; background: #e2e8f0; border-radius: 4px; overflow: hidden; margin: 0 0 14px; }
+  .rq-prog > div { height: 100%; background: #1E8449; transition: width .2s; }
+  .rq-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .rq-item { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 9px 12px; }
+  .rq-item input[type=checkbox] { width: 18px; height: 18px; accent-color: #1E8449; cursor: pointer; flex-shrink: 0; }
+  .rq-item .rq-t { flex: 1; font-size: 14px; cursor: pointer; }
+  .rq-item.done .rq-t { color: var(--muted); text-decoration: line-through; }
+  .rq-item .rq-x { background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 13px; padding: 4px; }
+  .rq-item .rq-x:hover { color: var(--red); }
+  .rq-empty { text-align: center; color: var(--muted); padding: 18px; font-size: 13px; background: #fff; border: 1px dashed var(--border); border-radius: 9px; }
+  .rq-add { display: flex; gap: 8px; margin-bottom: 12px; }
+  .rq-tools { display: flex; gap: 6px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 12px; }
+  .rq-tools button, .rq-tools select { background: #fff; border: 1px solid var(--border); border-radius: 7px; padding: 6px 10px; font-size: 12px; font-family: 'Tajawal', sans-serif; cursor: pointer; color: #334155; }
+  .rq-tools button:hover { background: #f1f5f9; }
+
   /* ── موديل النموذج ──────────────────────────────────── */
   .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15,23,42,0.6); backdrop-filter: blur(4px); z-index: 1000; display: none; align-items: center; justify-content: center; padding: 20px; }
   .modal-box { background: #fff; width: 100%; max-width: 1000px; max-height: 85vh; border-radius: var(--radius); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); display: flex; flex-direction: column; overflow: hidden; animation: modalSlide 0.3s ease-out; }
@@ -418,6 +440,31 @@
   </div>
 </div>
 
+<!-- موديل متطلبات التجديد / الإصدار -->
+<div class="modal-overlay" id="reqModal">
+  <div class="form-modal-box" style="max-width:600px;max-height:90vh">
+    <div class="modal-header">
+      <h2><i class="fa-solid fa-list-check"></i> متطلبات التجديد / الإصدار</h2>
+      <button class="close-modal" onclick="closeReqModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="rq-info" id="rqInfo"></div>
+      <div class="rq-prog"><div id="rqProg" style="width:0"></div></div>
+      <div class="rq-list" id="rqList"></div>
+      <div class="rq-add">
+        <input type="text" class="form-control" id="rqNew" placeholder="أضف مستنداً مطلوباً... مثال: صورة الجواز، خطاب من الشركة" onkeydown="if(event.key==='Enter'){event.preventDefault();addReq();}">
+        <button class="btn-save" style="padding:10px 18px;white-space:nowrap" onclick="addReq()"><i class="fa-solid fa-plus"></i> إضافة</button>
+      </div>
+      <div class="rq-tools">
+        <select id="rqCopyFrom" onchange="copyReqsFrom(this.value)"></select>
+        <button onclick="resetReqs()" title="إلغاء كل علامات الجاهزية لبدء تجديد جديد"><i class="fa-solid fa-rotate-left"></i> تجديد جديد (إلغاء العلامات)</button>
+        <button onclick="copyReqsText()"><i class="fa-solid fa-copy"></i> نسخ القائمة</button>
+        <button onclick="printReqs()"><i class="fa-solid fa-print"></i> طباعة</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- موديل إضافة مهمة -->
 <div class="modal-overlay" id="taskFormModal">
   <div class="form-modal-box">
@@ -521,7 +568,7 @@ async function apiCall(url) {
     switch (action) {
       case 'list': {
         const s = await docsCol.get();
-        return s.docs.map(d => { const x = d.data(); return { rowNum: d.id, type: x.type || '', name: x.name || '', branch: x.branch || '—', expiry: x.expiry || '', days: _daysUntil(x.expiry) }; });
+        return s.docs.map(d => { const x = d.data(); return { rowNum: d.id, type: x.type || '', name: x.name || '', branch: x.branch || '—', expiry: x.expiry || '', days: _daysUntil(x.expiry), reqs: Array.isArray(x.reqs) ? x.reqs : [] }; });
       }
       case 'add':
         await docsCol.add({ type: q.type, name: q.name, branch: q.branch, expiry: q.expiry, createdAt: now, createdBy: by });
@@ -852,6 +899,96 @@ function copyReminder(name, type, days, expiry) {
   navigator.clipboard.writeText(text).then(() => showToast('تم النسخ ✅', `تم نسخ تذكير ${name}.`, 'success')).catch(() => alert('فشل النسخ'));
 }
 
+// ── متطلبات التجديد / الإصدار (لكل وثيقة) ───────────────
+let reqDocId = null, reqDirty = false;
+function _rqEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+function reqBtn(r) {
+  const list = r.reqs || [], done = list.filter(x => x.done).length;
+  const cls = !list.length ? '' : (done === list.length ? ' rq-done' : (done ? ' rq-part' : ''));
+  return `<button class="req-btn${cls}" title="متطلبات التجديد / الإصدار" onclick="openReqModal('${r.rowNum}')"><i class="fa-solid fa-list-check"></i> المتطلبات${list.length ? `<span class="rq-n">${done}/${list.length}</span>` : ''}</button>`;
+}
+function reqDoc() { return rawData.find(r => String(r.rowNum) === String(reqDocId)); }
+function openReqModal(id) {
+  reqDocId = id; reqDirty = false;
+  const r = reqDoc(); if (!r) return;
+  r.reqs = Array.isArray(r.reqs) ? r.reqs : [];
+  document.getElementById('rqInfo').innerHTML = `<span><strong>${_rqEsc(r.name)}</strong> — ${_rqEsc(docTypeLabel(r.type))}</span><span><span class="branch-tag">${_rqEsc(r.branch)}</span> <span class="status-pill ${getStatus(r.days)}">${statusLabel(r.days)}</span></span>`;
+  const others = rawData.filter(x => x.type === r.type && String(x.rowNum) !== String(id) && (x.reqs || []).length);
+  const sel = document.getElementById('rqCopyFrom');
+  sel.innerHTML = '<option value="">نسخ المتطلبات من وثيقة أخرى من نفس النوع...</option>' + others.map(x => `<option value="${x.rowNum}">${_rqEsc(x.name)} (${x.reqs.length})</option>`).join('');
+  sel.style.display = others.length ? '' : 'none';
+  drawReqs();
+  document.getElementById('reqModal').style.display = 'flex';
+  setTimeout(() => document.getElementById('rqNew').focus(), 60);
+}
+function closeReqModal() {
+  document.getElementById('reqModal').style.display = 'none';
+  if (reqDirty) renderTab(activeTab);
+}
+function drawReqs() {
+  const r = reqDoc(); if (!r) return;
+  const list = r.reqs, done = list.filter(x => x.done).length;
+  document.getElementById('rqProg').style.width = list.length ? (done / list.length * 100) + '%' : '0';
+  document.getElementById('rqList').innerHTML = list.length ? list.map((x, i) => `
+    <div class="rq-item${x.done ? ' done' : ''}">
+      <input type="checkbox" ${x.done ? 'checked' : ''} onchange="toggleReq(${i})" title="جاهز">
+      <span class="rq-t" onclick="toggleReq(${i})">${_rqEsc(x.t)}</span>
+      <button class="rq-x" title="تعديل" onclick="editReq(${i})"><i class="fa-solid fa-pen"></i></button>
+      <button class="rq-x" title="حذف" onclick="removeReq(${i})"><i class="fa-solid fa-trash"></i></button>
+    </div>`).join('') + `<div style="font-size:12px;color:var(--muted);text-align:left">جاهز ${done} من ${list.length}</div>`
+    : '<div class="rq-empty"><i class="fa-solid fa-folder-open"></i> لا توجد متطلبات بعد — أضف المستندات المطلوبة للتجديد أو الإصدار</div>';
+}
+function saveReqs() {
+  const r = reqDoc(); if (!r) return;
+  reqDirty = true; drawReqs();
+  docsDb.collection('docs_documents').doc(String(r.rowNum)).update({ reqs: r.reqs, reqsUpdatedAt: new Date().toISOString(), reqsUpdatedBy: (window.__allProfile && window.__allProfile.name) || '' })
+    .catch(e => showToast('تعذّر الحفظ', e.message, 'error'));
+}
+function addReq() {
+  const el = document.getElementById('rqNew'), t = el.value.trim();
+  if (!t) return;
+  reqDoc().reqs.push({ t, done: false }); el.value = ''; el.focus(); saveReqs();
+}
+function toggleReq(i) { const x = reqDoc().reqs[i]; x.done = !x.done; saveReqs(); }
+function editReq(i) {
+  const x = reqDoc().reqs[i], t = (prompt('تعديل المستند المطلوب:', x.t) || '').trim();
+  if (t && t !== x.t) { x.t = t; saveReqs(); }
+}
+function removeReq(i) {
+  const r = reqDoc(); if (!confirm('حذف "' + r.reqs[i].t + '" من المتطلبات؟')) return;
+  r.reqs.splice(i, 1); saveReqs();
+}
+function resetReqs() {
+  const r = reqDoc(); if (!r.reqs.some(x => x.done)) return;
+  if (!confirm('إلغاء علامات الجاهزية لكل المتطلبات لبدء تجديد جديد؟')) return;
+  r.reqs.forEach(x => x.done = false); saveReqs();
+}
+function copyReqsFrom(id) {
+  if (!id) return;
+  const src = rawData.find(x => String(x.rowNum) === String(id)), r = reqDoc();
+  document.getElementById('rqCopyFrom').value = '';
+  if (!src) return;
+  const have = new Set(r.reqs.map(x => x.t.trim()));
+  const add = src.reqs.filter(x => !have.has(x.t.trim())).map(x => ({ t: x.t, done: false }));
+  if (!add.length) { showToast('لا جديد', 'كل متطلبات تلك الوثيقة موجودة هنا.', 'warning'); return; }
+  r.reqs = r.reqs.concat(add); saveReqs();
+  showToast('تم النسخ', `أُضيف ${add.length} مستند من "${src.name}".`, 'success');
+}
+function copyReqsText() {
+  const r = reqDoc(); if (!r.reqs.length) return;
+  const text = `متطلبات ${docTypeLabel(r.type)} — ${r.name}\n` + r.reqs.map((x, i) => `${i + 1}- ${x.t}${x.done ? ' (جاهز)' : ''}`).join('\n');
+  navigator.clipboard.writeText(text).then(() => showToast('تم النسخ', 'نُسخت قائمة المتطلبات.', 'success')).catch(() => alert(text));
+}
+function printReqs() {
+  const r = reqDoc(); if (!r.reqs.length) return;
+  const w = window.open('', '_blank'); if (!w) return;
+  w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>متطلبات ${_rqEsc(r.name)}</title><style>body{font-family:Tajawal,Arial,sans-serif;padding:30px;color:#0f172a}h2{margin:0 0 6px}.m{color:#64748b;margin-bottom:18px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #cbd5e1;padding:9px;text-align:right}th{background:#f1f5f9}.c{width:60px;text-align:center}</style></head><body>
+    <h2>متطلبات التجديد / الإصدار</h2><div class="m">${_rqEsc(r.name)} — ${_rqEsc(docTypeLabel(r.type))} — الفرع: ${_rqEsc(r.branch)} — تاريخ الانتهاء: ${_rqEsc(r.expiry)}</div>
+    <table><thead><tr><th class="c">#</th><th>المستند المطلوب</th><th class="c">جاهز</th></tr></thead><tbody>${r.reqs.map((x, i) => `<tr><td class="c">${i + 1}</td><td>${_rqEsc(x.t)}</td><td class="c">${x.done ? '&#10003;' : ''}</td></tr>`).join('')}</tbody></table>
+    <script>window.onload=function(){window.print();}<\/script></body></html>`);
+  w.document.close();
+}
+
 // ── عرض ─────────────────────────────────────────────────
 function renderAll() { renderKPIs(); renderTab(activeTab); }
 
@@ -905,7 +1042,7 @@ function renderAlertsTab(el) {
   for (const type of types) {
     const items = urgent.filter(r => r.type === type);
     if (!items.length) continue;
-    tables += `<div class="full-table"><div class="panel-header"><h3>${typeIconHtml(type)} ${docTypeLabel(type)} المستحقة</h3></div><div class="table-wrapper"><table><thead><tr><th>#</th><th>الاسم</th><th>الفرع</th><th>تاريخ الانتهاء</th><th>الوضعية</th><th>متابعة</th></tr></thead><tbody>${items.map((r,i) => `<tr><td>${i+1}</td><td><strong>${r.name}</strong></td><td><span class="branch-tag">${r.branch}</span></td><td><code>${r.expiry}<span class="hijri-note">${hijriLabel(r.expiry)}</span></code></td><td><span class="status-pill ${getStatus(r.days)}">${statusLabel(r.days)}</span></td><td><button class="notify-btn" onclick="copyReminder('${r.name}','${docTypeLabel(r.type)}',${r.days},'${r.expiry}')"><i class="fa-solid fa-copy"></i> نسخ خطاب</button></td></tr>`).join('')}</tbody></table></div></div>`;
+    tables += `<div class="full-table"><div class="panel-header"><h3>${typeIconHtml(type)} ${docTypeLabel(type)} المستحقة</h3></div><div class="table-wrapper"><table><thead><tr><th>#</th><th>الاسم</th><th>الفرع</th><th>تاريخ الانتهاء</th><th>الوضعية</th><th>متابعة</th></tr></thead><tbody>${items.map((r,i) => `<tr><td>${i+1}</td><td><strong>${r.name}</strong></td><td><span class="branch-tag">${r.branch}</span></td><td><code>${r.expiry}<span class="hijri-note">${hijriLabel(r.expiry)}</span></code></td><td><span class="status-pill ${getStatus(r.days)}">${statusLabel(r.days)}</span></td><td>${reqBtn(r)}<button class="notify-btn" onclick="copyReminder('${r.name}','${docTypeLabel(r.type)}',${r.days},'${r.expiry}')"><i class="fa-solid fa-copy"></i> نسخ خطاب</button></td></tr>`).join('')}</tbody></table></div></div>`;
   }
   el.innerHTML = html + (tables || '<div class="empty-state"><i class="fa-solid fa-circle-check"></i> جميع الوثائق سارية.</div>');
   buildCharts(exp, crit, soon, ok);
@@ -913,7 +1050,7 @@ function renderAlertsTab(el) {
 
 function renderPeriodTab(el, min, max, title) {
   const items = allData.filter(r => r.days >= min && r.days <= max).sort((a,b) => a.days - b.days);
-  el.innerHTML = `<div class="section-title"><i class="fa-solid fa-calendar-days"></i> ${title} <span class="badge" style="background:var(--blue)">${items.length} سجل</span></div>${!items.length ? '<div class="empty-state"><i class="fa-solid fa-circle-check"></i> لا توجد وثائق في هذه الفترة.</div>' : `<div class="full-table"><div class="table-wrapper"><table><thead><tr><th>#</th><th>الاسم</th><th>الفرع</th><th>النوع</th><th>تاريخ الانتهاء</th><th>الحالة</th><th>متابعة</th></tr></thead><tbody>${items.map((r,i)=>`<tr><td>${i+1}</td><td><strong>${r.name}</strong></td><td><span class="branch-tag">${r.branch}</span></td><td>${docTypeLabel(r.type)}</td><td><code>${r.expiry}<span class="hijri-note">${hijriLabel(r.expiry)}</span></code></td><td><span class="status-pill ${getStatus(r.days)}">${statusLabel(r.days)}</span></td><td><button class="notify-btn" onclick="copyReminder('${r.name}','${docTypeLabel(r.type)}',${r.days},'${r.expiry}')"><i class="fa-solid fa-copy"></i> خطاب</button></td></tr>`).join('')}</tbody></table></div></div>`}`;
+  el.innerHTML = `<div class="section-title"><i class="fa-solid fa-calendar-days"></i> ${title} <span class="badge" style="background:var(--blue)">${items.length} سجل</span></div>${!items.length ? '<div class="empty-state"><i class="fa-solid fa-circle-check"></i> لا توجد وثائق في هذه الفترة.</div>' : `<div class="full-table"><div class="table-wrapper"><table><thead><tr><th>#</th><th>الاسم</th><th>الفرع</th><th>النوع</th><th>تاريخ الانتهاء</th><th>الحالة</th><th>متابعة</th></tr></thead><tbody>${items.map((r,i)=>`<tr><td>${i+1}</td><td><strong>${r.name}</strong></td><td><span class="branch-tag">${r.branch}</span></td><td>${docTypeLabel(r.type)}</td><td><code>${r.expiry}<span class="hijri-note">${hijriLabel(r.expiry)}</span></code></td><td><span class="status-pill ${getStatus(r.days)}">${statusLabel(r.days)}</span></td><td>${reqBtn(r)}<button class="notify-btn" onclick="copyReminder('${r.name}','${docTypeLabel(r.type)}',${r.days},'${r.expiry}')"><i class="fa-solid fa-copy"></i> خطاب</button></td></tr>`).join('')}</tbody></table></div></div>`}`;
 }
 
 function renderAllDocsTab(el) {
@@ -941,7 +1078,7 @@ function filterAndDrawTable() {
   if (searchQuery) filtered = filtered.filter(r => r.name.toLowerCase().includes(searchQuery) || r.branch.toLowerCase().includes(searchQuery));
   filtered.sort((a,b) => a.days - b.days);
   if (!filtered.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--muted)">لا نتائج.</td></tr>'; return; }
-  tbody.innerHTML = filtered.map((r,i) => `<tr><td>${i+1}</td><td><strong>${r.name}</strong></td><td><span class="branch-tag">${r.branch}</span></td><td>${docTypeLabel(r.type)}</td><td><code>${r.expiry}<span class="hijri-note">${hijriLabel(r.expiry)}</span></code></td><td><span class="status-pill ${getStatus(r.days)}">${statusLabel(r.days)}</span></td><td><button class="notify-btn" onclick="copyReminder('${r.name}','${docTypeLabel(r.type)}',${r.days},'${r.expiry}')"><i class="fa-solid fa-copy"></i> خطاب</button></td></tr>`).join('');
+  tbody.innerHTML = filtered.map((r,i) => `<tr><td>${i+1}</td><td><strong>${r.name}</strong></td><td><span class="branch-tag">${r.branch}</span></td><td>${docTypeLabel(r.type)}</td><td><code>${r.expiry}<span class="hijri-note">${hijriLabel(r.expiry)}</span></code></td><td><span class="status-pill ${getStatus(r.days)}">${statusLabel(r.days)}</span></td><td>${reqBtn(r)}<button class="notify-btn" onclick="copyReminder('${r.name}','${docTypeLabel(r.type)}',${r.days},'${r.expiry}')"><i class="fa-solid fa-copy"></i> خطاب</button></td></tr>`).join('');
 }
 
 function renderBranchesTab(el) {
@@ -958,7 +1095,7 @@ function renderBranchesTab(el) {
   branches.forEach(b => {
     const bi = allData.filter(r => r.branch === b).sort((a,c) => a.days - c.days);
     const d = bi.filter(r => r.days < 30).length;
-    html += `<div class="full-table"><div class="panel-header"><h3><i class="fa-solid fa-store"></i> ${b}</h3><span style="font-size:12px;font-weight:bold;">${bi.length} وثيقة${d>0?` — <span style="color:var(--red)">${d} تحت المتابعة</span>`:''}</span></div><div class="table-wrapper"><table><thead><tr><th>الاسم</th><th>النوع</th><th>تاريخ الانتهاء</th><th>العد التنازلي</th><th>إجراء</th></tr></thead><tbody>${bi.map(r=>`<tr><td><strong>${r.name}</strong></td><td>${docTypeLabel(r.type)}</td><td><code>${r.expiry}<span class="hijri-note">${hijriLabel(r.expiry)}</span></code></td><td><span class="status-pill ${getStatus(r.days)}">${statusLabel(r.days)}</span></td><td><button class="notify-btn" onclick="copyReminder('${r.name}','${docTypeLabel(r.type)}',${r.days},'${r.expiry}')"><i class="fa-solid fa-copy"></i> خطاب</button></td></tr>`).join('')}</tbody></table></div></div>`;
+    html += `<div class="full-table"><div class="panel-header"><h3><i class="fa-solid fa-store"></i> ${b}</h3><span style="font-size:12px;font-weight:bold;">${bi.length} وثيقة${d>0?` — <span style="color:var(--red)">${d} تحت المتابعة</span>`:''}</span></div><div class="table-wrapper"><table><thead><tr><th>الاسم</th><th>النوع</th><th>تاريخ الانتهاء</th><th>العد التنازلي</th><th>إجراء</th></tr></thead><tbody>${bi.map(r=>`<tr><td><strong>${r.name}</strong></td><td>${docTypeLabel(r.type)}</td><td><code>${r.expiry}<span class="hijri-note">${hijriLabel(r.expiry)}</span></code></td><td><span class="status-pill ${getStatus(r.days)}">${statusLabel(r.days)}</span></td><td>${reqBtn(r)}<button class="notify-btn" onclick="copyReminder('${r.name}','${docTypeLabel(r.type)}',${r.days},'${r.expiry}')"><i class="fa-solid fa-copy"></i> خطاب</button></td></tr>`).join('')}</tbody></table></div></div>`;
   });
   el.innerHTML = html;
 }
@@ -996,7 +1133,7 @@ function filterArchiveTable() {
   const tbody = document.getElementById('archiveTableBody');
   let filtered = q ? archivedData.filter(r => r.name.toLowerCase().includes(q) || r.branch.toLowerCase().includes(q)) : archivedData;
   if (!filtered.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--muted)">لا نتائج.</td></tr>'; return; }
-  tbody.innerHTML = filtered.map((r,i) => `<tr><td>${i+1}</td><td><strong>${r.name}</strong></td><td><span class="branch-tag">${r.branch}</span></td><td>${docTypeLabel(r.type)}</td><td><code style="color:var(--red);font-weight:bold">${r.expiry}<span class="hijri-note">${hijriLabel(r.expiry)}</span></code></td><td><span class="status-pill expired">منتهية منذ ${Math.abs(r.days)} يوم</span></td><td><button class="notify-btn" onclick="copyReminder('${r.name}','${docTypeLabel(r.type)}',${r.days},'${r.expiry}')"><i class="fa-solid fa-copy"></i> خطاب</button></td></tr>`).join('');
+  tbody.innerHTML = filtered.map((r,i) => `<tr><td>${i+1}</td><td><strong>${r.name}</strong></td><td><span class="branch-tag">${r.branch}</span></td><td>${docTypeLabel(r.type)}</td><td><code style="color:var(--red);font-weight:bold">${r.expiry}<span class="hijri-note">${hijriLabel(r.expiry)}</span></code></td><td><span class="status-pill expired">منتهية منذ ${Math.abs(r.days)} يوم</span></td><td>${reqBtn(r)}<button class="notify-btn" onclick="copyReminder('${r.name}','${docTypeLabel(r.type)}',${r.days},'${r.expiry}')"><i class="fa-solid fa-copy"></i> خطاب</button></td></tr>`).join('');
 }
 
 // ── إدارة الوثائق (CRUD) ────────────────────────────────
@@ -1050,6 +1187,7 @@ function renderManageTable(q) {
       <td><code>${r.expiry}<span class="hijri-note">${hijriLabel(r.expiry)}</span></code></td>
       <td><span class="status-pill ${getStatus(r.days)}">${statusLabel(r.days)}</span></td>
       <td style="display:flex;gap:6px;flex-wrap:wrap">
+        ${reqBtn(r)}
         <button class="edit-btn" onclick="openDocModal(${i})"><i class="fa-solid fa-pen"></i> تعديل</button>
         <button class="del-btn"  onclick="deleteDocByIndex(${i})"><i class="fa-solid fa-trash"></i> حذف</button>
       </td>
