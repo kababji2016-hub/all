@@ -510,6 +510,34 @@ input[type="month"].month-styled:focus {
     font-size: 14px;
   }
 }
+
+/* ── تسليم الرواتب ── */
+.dv-step{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:.8rem;font-weight:800;margin-left:6px}
+.dv-bar{display:flex;flex-wrap:wrap;gap:.7rem 1rem;align-items:flex-end;padding:1rem 1.2rem}
+.dv-f{display:flex;flex-direction:column;gap:.25rem;min-width:150px}
+.dv-f label{font-size:.78rem;font-weight:700;color:var(--text2)}
+.dv-hint{flex:1 1 260px;font-size:.78rem;color:var(--text3);align-self:center}
+.dv-note{margin:0 1.2rem 1rem;padding:.6rem .9rem;border-radius:8px;font-size:.85rem;font-weight:600}
+.dv-note.ok{background:#e8f5e9;color:#2e7d32}.dv-note.part{background:#fff3e0;color:#e65100}
+.dv-tbl td,.dv-tbl th{vertical-align:top}
+.dv-tbl th{font-size:.8rem;white-space:nowrap;background:var(--surface2)}
+.dv-sub{font-size:.74rem;color:var(--text3);margin-top:2px}
+.dv-item{font-size:.74rem;color:var(--text2);white-space:nowrap}
+.dv-item a{font-size:.72rem;text-decoration:none}
+.dv-item.off{text-decoration:line-through;opacity:.55}.dv-item.off a{text-decoration:none}
+.dv-arr{max-width:110px}
+tr.dv-off td{opacity:.45}tr.dv-off td:first-child{opacity:1}
+tr.dv-done td{background:var(--surface2)}
+.dv-status{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem}
+.dv-st{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem}
+.dv-st-l{font-size:.78rem;color:var(--text3);font-weight:700;margin-bottom:.3rem}
+.dv-st-v{font-size:1.25rem;font-weight:800}
+.dv-chips{display:flex;flex-wrap:wrap;gap:.35rem}
+.dv-chip{border:1px solid #ef9a9a;background:#ffebee;color:#c62828;border-radius:16px;padding:.15rem .7rem;font-size:.8rem;font-weight:700;cursor:pointer}
+.dv-chip.part{border-color:#ffcc80;background:#fff3e0;color:#e65100}
+.pr-tabs{display:flex;gap:.4rem;margin-bottom:1rem}
+.pr-tabs button{border:1px solid var(--border);background:var(--surface);color:var(--text2);border-radius:8px;padding:.35rem .9rem;font-size:.85rem;font-weight:700}
+.pr-tabs button.on{background:var(--primary);color:#fff;border-color:var(--primary)}
 </style>
 </head>
 <body>
@@ -554,12 +582,9 @@ input[type="month"].month-styled:focus {
   <nav class="mt-1 flex-grow-1 overflow-auto">
     <button class="nav-link active" onclick="show('dashboard')">  <i class="fas fa-tachometer-alt"></i> لوحة التحكم</button>
     <button class="nav-link"        onclick="show('employees')">  <i class="fas fa-users"></i> الموظفون</button>
-    <button class="nav-link"        onclick="show('payroll')">    <i class="fas fa-file-invoice-dollar"></i> مسيّر الرواتب</button>
-    <button class="nav-link"        onclick="show('payslips')">   <i class="fas fa-receipt"></i> قسائم الرواتب</button>
-    <button class="nav-link"        onclick="show('loans')">      <i class="fas fa-hand-holding-usd"></i> القروض والسلف</button>
-    <button class="nav-link"        onclick="show('deductions')"> <i class="fas fa-minus-circle"></i> الخصومات</button>
-    <button class="nav-link"        onclick="show('reports')">    <i class="fas fa-chart-bar"></i> التقارير</button>
-    <button class="nav-link"        onclick="show('empStatement')"><i class="fas fa-user-clock"></i> احتساب رواتب الموظف</button>
+    <button class="nav-link"        onclick="show('deliver')">    <i class="fas fa-hand-holding-dollar"></i> تسليم الرواتب</button>
+    <button class="nav-link"        onclick="show('loans')">      <i class="fas fa-hand-holding-usd"></i> السلف والخصومات</button>
+    <button class="nav-link"        onclick="show('empStatement')"><i class="fas fa-user-clock"></i> كشف موظف</button>
     <button class="nav-link"        onclick="show('settings')">   <i class="fas fa-cog"></i> الإعدادات</button>
   </nav>
   <div class="sidebar-footer" style="flex-direction:column;gap:.4rem">
@@ -608,11 +633,8 @@ input[type="month"].month-styled:focus {
   <div class="mob-pr-bottom-nav-inner">
     <button class="mob-pr-btn active" onclick="show('dashboard')" data-sec="dashboard"><i class="fas fa-tachometer-alt"></i>لوحة التحكم</button>
     <button class="mob-pr-btn" onclick="show('employees')" data-sec="employees"><i class="fas fa-users"></i>الموظفون</button>
-    <button class="mob-pr-btn" onclick="show('payroll')" data-sec="payroll"><i class="fas fa-file-invoice-dollar"></i>المسيّر</button>
-    <button class="mob-pr-btn" onclick="show('payslips')" data-sec="payslips"><i class="fas fa-receipt"></i>القسائم</button>
+    <button class="mob-pr-btn" onclick="show('deliver')" data-sec="deliver"><i class="fas fa-hand-holding-dollar"></i>التسليم</button>
     <button class="mob-pr-btn" onclick="show('loans')" data-sec="loans"><i class="fas fa-hand-holding-usd"></i>السلف</button>
-    <button class="mob-pr-btn" onclick="show('deductions')" data-sec="deductions"><i class="fas fa-minus-circle"></i>الخصومات</button>
-    <button class="mob-pr-btn" onclick="show('reports')" data-sec="reports"><i class="fas fa-chart-bar"></i>التقارير</button>
     <button class="mob-pr-btn" onclick="show('empStatement')" data-sec="empStatement"><i class="fas fa-user-clock"></i>كشف موظف</button>
     <button class="mob-pr-btn" onclick="show('settings')" data-sec="settings"><i class="fas fa-cog"></i>الإعدادات</button>
     <button class="mob-pr-btn" onclick="AllCore.home()" style="border-right:1px solid rgba(255,255,255,.15)"><i class="fas fa-home"></i>الرئيسية</button>
@@ -659,6 +681,7 @@ input[type="month"].month-styled:focus {
         </div>
       </div>
     </div>
+    <div id="payStatus"></div>
     <!-- النظام الشامل: قائمة الموظفين لا تُعرض في اللوحة — تظهر فقط من "الموظفون" في القائمة الجانبية -->
   </div>
 
@@ -741,6 +764,51 @@ input[type="month"].month-styled:focus {
     </div>
   </div>
 
+  <!-- ===== تسليم الرواتب (النظام الشامل) ===== -->
+  <div id="deliver" class="section">
+    <div class="page-header">
+      <h4><i class="fas fa-hand-holding-dollar me-2"></i>تسليم الرواتب</h4>
+      <div class="dropdown no-print">
+        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-ellipsis me-1"></i>المزيد</button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><button class="dropdown-item" onclick="dvExportCSV()"><i class="fas fa-file-excel me-2"></i>تصدير Excel</button></li>
+          <li><button class="dropdown-item" onclick="dvPrintSheet()"><i class="fas fa-print me-2"></i>طباعة المسيّر</button></li>
+          <li><button class="dropdown-item" onclick="dvReprintDelivered()"><i class="fas fa-receipt me-2"></i>إعادة طباعة قسائم المسلَّمين</button></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><button class="dropdown-item" onclick="show('reports')"><i class="fas fa-chart-bar me-2"></i>التقارير</button></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><button class="dropdown-item text-danger" onclick="dvUndo()"><i class="fas fa-undo me-2"></i>التراجع عن تسليم هذا الشهر</button></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card-box mb-3">
+      <div class="card-box-header"><span><span class="dv-step">1</span> اختيار الشهر</span></div>
+      <div class="dv-bar">
+        <div class="dv-f"><label>راتب شهر</label><input type="month" id="dvMonth" class="form-control form-control-sm" onchange="dvLoad()"></div>
+        <div class="dv-f"><label>تاريخ التسليم</label><input type="date" id="dvDate" class="form-control form-control-sm" onchange="dvRender()"></div>
+        <div class="dv-f"><label>الفرع</label><select id="dvDept" class="form-select form-select-sm" onchange="dvRender()"><option value="">كل الفروع</option></select></div>
+        <div class="dv-hint"><i class="fas fa-circle-info"></i> تُخصم كل السلف والخصومات غير المسدّدة حتى تاريخ التسليم — مهما كان شهر الراتب.</div>
+      </div>
+      <div id="dvState"></div>
+    </div>
+
+    <div class="card-box mb-3">
+      <div class="card-box-header"><span><span class="dv-step">2</span> مراجعة الرواتب</span><small id="dvCount" style="opacity:.8"></small></div>
+      <div id="dvResult" class="p-4 text-center" style="color:var(--text3)">اختر شهر الراتب</div>
+    </div>
+
+    <div class="card-box mb-4">
+      <div class="card-box-header"><span><span class="dv-step">3</span> التوقيع والتسليم</span></div>
+      <div class="dv-bar">
+        <div class="dv-f"><label>اسم الشهر في الطباعة</label><input type="text" id="dvLabel" class="form-control form-control-sm" placeholder="مثال: سبتمبر 2026 م"></div>
+        <button class="btn btn-sm btn-outline-primary" onclick="dvPrintSlips()"><i class="fas fa-signature me-1"></i>طباعة قسائم التوقيع</button>
+        <button class="btn btn-sm btn-success" id="dvDeliverBtn" onclick="dvDeliver()"><i class="fas fa-check-double me-1"></i>تسليم الرواتب</button>
+        <div class="dv-hint"><i class="fas fa-circle-info"></i> "تسليم الرواتب" يسدّد السلف والخصومات الظاهرة في الجدول فقط، ويخصم المدفوع من المتأخرات، ويسجّل الرواتب في الخزينة.</div>
+      </div>
+    </div>
+  </div>
+
   <!-- ===== Payslips ===== -->
   <div id="payslips" class="section">
     <div class="page-header">
@@ -763,9 +831,10 @@ input[type="month"].month-styled:focus {
   <!-- ===== Loans ===== -->
   <div id="loans" class="section">
     <div class="page-header">
-      <h4><i class="fas fa-hand-holding-usd me-2"></i>القروض والسلف</h4>
-      <button class="btn btn-primary btn-sm no-print" onclick="openLoanModal()"><i class="fas fa-plus me-1"></i>إضافة</button>
+      <h4><i class="fas fa-hand-holding-usd me-2"></i>السلف والخصومات</h4>
+      <button class="btn btn-primary btn-sm no-print" onclick="openLoanModal()"><i class="fas fa-plus me-1"></i>إضافة سلفة / قرض</button>
     </div>
+    <div class="pr-tabs no-print"><button class="on" onclick="show('loans')"><i class="fas fa-hand-holding-usd me-1"></i>السلف والقروض</button><button class="" onclick="show('deductions')"><i class="fas fa-minus-circle me-1"></i>الخصومات</button></div>
     <div class="card-box">
       <div class="card-box-header"><span>سجل القروض والسلف (<span id="loanCount">0</span>)</span></div>
       <div class="filter-bar no-print">
@@ -790,9 +859,10 @@ input[type="month"].month-styled:focus {
   <!-- ===== Deductions ===== -->
   <div id="deductions" class="section">
     <div class="page-header">
-      <h4><i class="fas fa-minus-circle me-2"></i>الخصومات</h4>
-      <button class="btn btn-primary btn-sm no-print" onclick="openDedModal()"><i class="fas fa-plus me-1"></i>إضافة</button>
+      <h4><i class="fas fa-hand-holding-usd me-2"></i>السلف والخصومات</h4>
+      <button class="btn btn-primary btn-sm no-print" onclick="openDedModal()"><i class="fas fa-plus me-1"></i>إضافة خصم</button>
     </div>
+    <div class="pr-tabs no-print"><button class="" onclick="show('loans')"><i class="fas fa-hand-holding-usd me-1"></i>السلف والقروض</button><button class="on" onclick="show('deductions')"><i class="fas fa-minus-circle me-1"></i>الخصومات</button></div>
     <div class="card-box">
       <div class="card-box-header"><span>سجل الخصومات (<span id="dedCount">0</span>)</span></div>
       <div class="filter-bar no-print">
@@ -4592,6 +4662,417 @@ document.addEventListener('click', function(e) {
   });
 })();
 
+</script>
+<script>
+// ============================================================
+//  النظام الشامل — تسليم الرواتب (رواتب غير منتظمة)
+//  · راتب أي شهر يُسلَّم في أي تاريخ
+//  · تُخصم كل السلف/الخصومات غير المسدّدة حتى تاريخ التسليم
+//  · عند التسليم تُسدَّد فقط البنود التي ظهرت في الجدول (مع إمكانية التأجيل والتراجع)
+// ============================================================
+var DV = { month: '', delivery: null, details: null, rows: [], postponed: {}, excluded: {}, arrPay: {} };
+var DV_DELIVERIES = {};   // month -> وثيقة التسليم
+var ROW_NOTES = {};       // علامات التمييز (مشتركة بين الأجهزة)
+
+function dvToday() { return new Date().toLocaleDateString('en-CA'); }
+function dvSettled(st) { st = String(st || '').trim().toLowerCase(); return st === 'settled' || st === 'مسدد' || st === 'مسدّد'; }
+function dvRecurring(st) { st = String(st || '').trim().toLowerCase(); return st === 'recurring' || st === 'متكرر' || st === 'متكرر شهرياً'; }
+function dvActiveEmp(e) { var st = String(e.status || '').trim().toLowerCase(); return st === 'active' || st === 'نشط'; }
+function dvBase(e) { return n(e.basic) + n(e.housing) + n(e.transport) + n(e.phone) + n(e.other); }
+function dvLoanLeft(l) { return (l.remaining === undefined || l.remaining === '' || l.remaining === null) ? n(l.amount) : n(l.remaining); }
+function dvLoanAmt(l) { var left = dvLoanLeft(l), m = n(l.monthly); return left <= 0 ? 0 : (m > 0 ? Math.min(m, left) : left); }
+function dvShortDate(d) { d = String(d || ''); if (d.length >= 10) return +d.substring(8, 10) + '/' + +d.substring(5, 7); if (d.length >= 7) return fmtMonthAr(d.substring(0, 7)).replace(' م', ''); return ''; }
+function dvMonthAdd(m, k) { var p = m.split('-'), d = new Date(+p[0], +p[1] - 1 + k, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+function dvWho() { return (window.__allProfile && (window.__allProfile.name || window.__allProfile.username)) || ''; }
+function dvCurrency() { return (DB.settings && DB.settings.currency) || 'ريال'; }
+function dvCompany() { return (DB.settings && DB.settings.company) || ''; }
+
+// ── تحميل وثائق التسليم ──────────────────────────────────
+function dvWatchDeliveries() {
+  if (typeof fbDB === 'undefined' || !fbDB) { setTimeout(dvWatchDeliveries, 800); return; }
+  fbDB.collection('payroll_deliveries').onSnapshot(function (s) {
+    DV_DELIVERIES = {};
+    var hist = {};
+    s.forEach(function (d) { var x = d.data(); DV_DELIVERIES[d.id] = x; hist[d.id] = { total: x.total, count: x.count, rolloverDate: x.rolloverDate, deliveredAt: x.deliveredAt }; });
+    localStorage.setItem('payroll_history', JSON.stringify(hist));
+    renderPayStatus();
+    if (DV.month && DV_DELIVERIES[DV.month] !== DV.delivery) { DV.delivery = DV_DELIVERIES[DV.month] || null; if (document.getElementById('deliver').classList.contains('active')) dvRender(); }
+  }, function (e) { console.warn('deliveries', e); });
+  fbDB.collection('payroll_notes').onSnapshot(function (s) {
+    ROW_NOTES = {}; s.forEach(function (d) { ROW_NOTES[d.id] = d.data(); });
+    dvMigrateNotes();
+  }, function () {});
+}
+// نقل علامات التمييز القديمة المحفوظة على هذا الجهاز إلى قاعدة البيانات
+function dvMigrateNotes() {
+  if (dvMigrateNotes.done) return; dvMigrateNotes.done = true;
+  Object.keys(localStorage).filter(function (k) { return k.indexOf('pr_note_') === 0; }).forEach(function (k) {
+    try { var v = JSON.parse(localStorage.getItem(k)); if (v && !ROW_NOTES[k]) fbDB.collection('payroll_notes').doc(k).set(v).then(function () { localStorage.removeItem(k); }); else localStorage.removeItem(k); } catch (e) {}
+  });
+}
+
+// ── الخطوة 1: اختيار الشهر ───────────────────────────────
+function dvInit() {
+  var sel = document.getElementById('dvDept');
+  var depts = []; DB.employees.forEach(function (e) { if (e.dept && depts.indexOf(e.dept) < 0) depts.push(e.dept); });
+  depts.sort(function (a, b) { return a.localeCompare(b, 'ar'); });
+  var cur = sel.value;
+  sel.innerHTML = '<option value="">كل الفروع</option>' + depts.map(function (d) { return '<option>' + esc(d) + '</option>'; }).join('');
+  sel.value = cur;
+  if (!val('dvDate')) setValue('dvDate', dvToday());
+  if (!val('dvMonth')) { var st = dvStatus(); setValue('dvMonth', st.pending.length ? st.pending[0].month : dvToday().substring(0, 7)); }
+  dvLoad();
+}
+function dvOpen(month) { show('deliver'); if (month) { setValue('dvMonth', month); dvLoad(); } }
+function dvLoad() {
+  var month = val('dvMonth');
+  if (DV.month !== month) { DV.postponed = {}; DV.excluded = {}; DV.arrPay = {}; }
+  DV.month = month;
+  DV.delivery = DV_DELIVERIES[month] || null;
+  DV.details = null;
+  setValue('dvLabel', month ? fmtMonthAr(month) : '');
+  dvRender();
+  if (month && DV.delivery && fbDB) fbDB.collection('payroll_history_details').doc(month).get().then(function (d) { DV.details = d.exists ? d.data() : null; dvRender(); }).catch(function () {});
+}
+
+// ── الخطوة 2: بناء صفوف المراجعة ─────────────────────────
+function dvBuildRows() {
+  var month = DV.month, dDate = val('dvDate') || dvToday(), dMonth = dDate.substring(0, 7), dept = val('dvDept');
+  var done = (DV.delivery && DV.delivery.emps) || {};
+  var legacy = !!(DV.delivery && !DV.delivery.emps);
+  var detailRows = {}; ((DV.details && DV.details.rows) || []).forEach(function (r) { detailRows[r.empId] = r; });
+  return DB.employees.filter(function (e) { return (dvActiveEmp(e) || done[e.id]) && (!dept || e.dept === dept); })
+    .sort(function (a, b) { return String(a.dept || '').localeCompare(String(b.dept || ''), 'ar') || String(a.name).localeCompare(String(b.name), 'ar'); })
+    .map(function (e) {
+      var loans = DB.loans.filter(function (l) {
+        return String(l.empId) === String(e.id) && !dvSettled(l.status) && String(l.status || '').trim() !== '' && (!l.date || String(l.date).substring(0, 10) <= dDate);
+      }).map(function (l) { return { id: l.id, type: l.type || 'سلفة', date: l.date || '', amt: dvLoanAmt(l), reason: l.reason || '', postponed: !!DV.postponed[l.id] }; })
+        .filter(function (x) { return x.amt > 0; })
+        .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+      var deds = DB.deductions.filter(function (x) {
+        if (String(x.empId) !== String(e.id) || dvSettled(x.status)) return false;
+        if (dvRecurring(x.status)) return true;
+        var xm = String(x.month || '').substring(0, 7);
+        return !xm || xm <= dMonth;
+      }).map(function (x) { return { id: x.id, type: x.type || 'خصم', month: x.month || '', amt: n(x.amount), recurring: dvRecurring(x.status), desc: x.desc || '', postponed: !!DV.postponed[x.id] }; });
+      var base = dvBase(e), prev = n(e.prevBalance);
+      var pay = DV.arrPay[e.id] !== undefined ? DV.arrPay[e.id] : Math.min(n(e.prevBalancePay), prev);
+      pay = Math.max(0, Math.min(pay, prev));
+      var loanDed = loans.reduce(function (s, x) { return s + (x.postponed ? 0 : x.amt); }, 0);
+      var extraDed = deds.reduce(function (s, x) { return s + (x.postponed ? 0 : x.amt); }, 0);
+      var row = {
+        empId: e.id, name: e.name, dept: e.dept || '', pos: e.pos || '', natId: e.natId || '',
+        base: base, loans: loans, deds: deds, loanDed: loanDed, extraDed: extraDed,
+        prevBalance: prev, prevBalancePay: pay, prevRemaining: prev - pay,
+        gross: base + pay, net: +(base + pay - loanDed - extraDed).toFixed(2),
+        done: done[e.id] || (legacy ? { date: DV.delivery.rolloverDate || '' } : null)
+      };
+      if (row.done && detailRows[e.id]) row.frozen = detailRows[e.id];
+      row.include = !row.done && !DV.excluded[e.id];
+      return row;
+    });
+}
+
+function dvRender() {
+  var res = document.getElementById('dvResult'), stEl = document.getElementById('dvState');
+  var month = DV.month;
+  if (!month) { res.innerHTML = 'اختر شهر الراتب'; stEl.innerHTML = ''; return; }
+  if (month > dvToday().substring(0, 7)) { res.innerHTML = '<div class="text-warning">لا يمكن تسليم راتب شهر لم يأتِ بعد</div>'; stEl.innerHTML = ''; DV.rows = []; return; }
+  DV.rows = dvBuildRows();
+  var rows = DV.rows, cur = dvCurrency();
+  var doneN = rows.filter(function (r) { return r.done; }).length, inc = rows.filter(function (r) { return r.include; });
+  var legacy = !!(DV.delivery && !DV.delivery.emps);
+  stEl.innerHTML = DV.delivery ? '<div class="dv-note ' + (doneN === rows.length ? 'ok' : 'part') + '"><i class="fas fa-circle-check"></i> ' +
+    (legacy ? 'رواتب ' + fmtMonthAr(month) + ' سُلِّمت بتاريخ ' + esc(DV.delivery.rolloverDate || '') + ' (بالنظام السابق).'
+      : 'سُلِّم راتب ' + fmtMonthAr(month) + ' لـ ' + doneN + ' من ' + rows.length + ' موظف' + (doneN < rows.length ? ' — الباقون يمكن تسليمهم الآن.' : '.')) + '</div>' : '';
+  document.getElementById('dvCount').textContent = inc.length + ' موظف للتسليم' + (doneN ? ' · ' + doneN + ' مُسلَّم' : '');
+  if (!rows.length) { res.innerHTML = 'لا يوجد موظفون نشطون'; return; }
+  var sum = function (k) { return inc.reduce(function (s, r) { return s + n(r[k]); }, 0); };
+  var html = '<div class="p-3"><div class="rpt-summary">' +
+    '<div class="rpt-card"><div class="rct-label">الرواتب</div><div class="rct-val">' + fmt(sum('base')) + '</div></div>' +
+    '<div class="rpt-card" style="background:#1565c0"><div class="rct-label">من المتأخرات</div><div class="rct-val">' + fmt(sum('prevBalancePay')) + '</div></div>' +
+    '<div class="rpt-card" style="background:#c62828"><div class="rct-label">السلف والخصومات</div><div class="rct-val">' + fmt(sum('loanDed') + sum('extraDed')) + '</div></div>' +
+    '<div class="rpt-card" style="background:#2e7d32"><div class="rct-label">الصافي للتسليم</div><div class="rct-val">' + fmt(sum('net')) + ' ' + cur + '</div></div>' +
+    '</div></div><div class="table-responsive px-3 pb-3"><table class="table table-sm table-hover align-middle dv-tbl"><thead><tr>' +
+    '<th style="width:32px"><input type="checkbox" title="تحديد الكل" onchange="dvAll(this.checked)"' + (inc.length && inc.length === rows.length - doneN ? ' checked' : '') + '></th>' +
+    '<th>الموظف</th><th>الراتب</th><th>السلف</th><th>الخصومات</th><th>من المتأخرات</th><th>الصافي</th><th style="width:40px"></th></tr></thead><tbody>' +
+    rows.map(function (r) {
+      var key = 'pr_note_' + month + '_' + r.empId, note = ROW_NOTES[key];
+      var style = note && note.color ? 'border-right:4px solid ' + note.color + ';background:' + note.color + '22' : '';
+      if (r.done) {
+        var f = r.frozen || {};
+        return '<tr id="prow_' + r.empId + '" class="dv-done" style="' + style + '"><td><i class="fas fa-circle-check text-success"></i></td>' +
+          '<td><b>' + esc(r.name) + '</b><div class="dv-sub">' + esc(r.dept) + '</div></td>' +
+          '<td colspan="4"><span class="badge bg-success-subtle text-success-emphasis">سُلِّم بتاريخ ' + esc(r.done.date || '') + '</span></td>' +
+          '<td class="fw-bold">' + (r.done.net !== undefined ? fmt(r.done.net) : (f.net !== undefined ? fmt(f.net) : '—')) + '</td><td></td></tr>';
+      }
+      var loansHtml = r.loans.length ? '<div class="fw-bold text-danger">' + (r.loanDed ? fmt(r.loanDed) : '—') + '</div>' + r.loans.map(function (l) {
+        return '<div class="dv-item' + (l.postponed ? ' off' : '') + '">' + esc(l.type) + ' ' + dvShortDate(l.date) + ' · ' + fmt(l.amt) +
+          ' <a href="#" onclick="dvPostpone(\'' + esc(l.id) + '\');return false">' + (l.postponed ? 'إلغاء التأجيل' : 'تأجيل') + '</a></div>';
+      }).join('') : '—';
+      var dedsHtml = r.deds.length ? '<div class="fw-bold text-danger">' + (r.extraDed ? fmt(r.extraDed) : '—') + '</div>' + r.deds.map(function (d) {
+        return '<div class="dv-item' + (d.postponed ? ' off' : '') + '">' + esc(d.type) + (d.recurring ? ' (متكرر)' : ' ' + dvShortDate(d.month)) + ' · ' + fmt(d.amt) +
+          ' <a href="#" onclick="dvPostpone(\'' + esc(d.id) + '\');return false">' + (d.postponed ? 'إلغاء التأجيل' : 'تأجيل') + '</a></div>';
+      }).join('') : '—';
+      var arrHtml = r.prevBalance > 0 ? '<input type="number" class="form-control form-control-sm dv-arr" min="0" max="' + r.prevBalance + '" value="' + (r.prevBalancePay || '') + '" placeholder="0" onchange="dvArr(\'' + esc(r.empId) + '\',this.value)">' +
+        '<div class="dv-sub">من أصل ' + fmt(r.prevBalance) + ' · يتبقى <b>' + fmt(r.prevRemaining) + '</b></div>' : '<span style="color:var(--text3)">—</span>';
+      return '<tr id="prow_' + r.empId + '" class="' + (r.include ? '' : 'dv-off') + '" style="' + style + '" title="' + esc(note && note.text || '') + '">' +
+        '<td><input type="checkbox"' + (r.include ? ' checked' : '') + ' onchange="dvToggle(\'' + esc(r.empId) + '\',this.checked)"></td>' +
+        '<td><b>' + esc(r.name) + '</b><div class="dv-sub">' + esc(r.dept) + (note && note.text ? ' · <span style="color:' + note.color + '">' + esc(note.text) + '</span>' : '') + '</div></td>' +
+        '<td>' + fmt(r.base) + '</td><td>' + loansHtml + '</td><td>' + dedsHtml + '</td><td style="min-width:120px">' + arrHtml + '</td>' +
+        '<td class="fw-bold text-success" style="font-size:1.02rem">' + fmt(r.net) + '</td>' +
+        '<td><button class="btn btn-sm" style="border:none;background:none" title="تمييز وملاحظة" onclick="openRowNote(\'' + esc(r.empId) + '\',\'' + month + '\')"><i class="fas fa-flag" style="color:' + (note && note.color || '#999') + '"></i></button></td></tr>';
+    }).join('') + '</tbody></table></div>';
+  res.innerHTML = html;
+  res.className = '';
+  document.getElementById('dvDeliverBtn').disabled = !inc.length;
+}
+function dvToggle(id, on) { if (on) delete DV.excluded[id]; else DV.excluded[id] = 1; dvRender(); }
+function dvAll(on) { DV.rows.forEach(function (r) { if (!r.done) { if (on) delete DV.excluded[r.empId]; else DV.excluded[r.empId] = 1; } }); dvRender(); }
+function dvPostpone(id) { if (DV.postponed[id]) delete DV.postponed[id]; else DV.postponed[id] = 1; dvRender(); }
+function dvArr(id, v) { DV.arrPay[id] = Math.max(0, n(v)); dvRender(); }
+
+// ── الطباعة ──────────────────────────────────────────────
+function dvLabel() { return val('dvLabel') || fmtMonthAr(DV.month); }
+function dvDateAr(d) { return d ? new Date(d + 'T12:00:00').toLocaleDateString('ar-SA-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; }
+function dvReceipt(r, dDate) {
+  var cur = dvCurrency(), items = [];
+  (r.loans || []).forEach(function (l) { if (!l.postponed) items.push(esc(l.type) + ' ' + dvShortDate(l.date) + ': ' + fmt(l.amt)); });
+  (r.deds || []).forEach(function (d) { if (!d.postponed) items.push(esc(d.type) + (d.recurring ? '' : ' ' + dvShortDate(d.month)) + ': ' + fmt(d.amt)); });
+  return '<div class="rc">' +
+    (dvCompany() ? '<div class="rc-co">' + esc(dvCompany()) + '</div>' : '') +
+    '<div class="rc-t">إيصال استلام راتب شهر: ' + esc(dvLabel()) + '</div>' +
+    '<div class="rc-d">تاريخ التسليم: ' + dvDateAr(dDate) + '</div>' +
+    '<div class="rc-info"><span><b>الاسم:</b> ' + esc(r.name) + '</span><span><b>الفرع:</b> ' + esc(r.dept || '—') + '</span><span><b>الهوية:</b> ' + esc(r.natId || '—') + '</span></div>' +
+    '<table><thead><tr><th>الراتب</th>' + (r.prevBalancePay > 0 ? '<th>من المتأخرات</th>' : '') + '<th>السلف</th><th>الخصومات</th><th>صافي المستلم</th></tr></thead><tbody><tr>' +
+    '<td>' + fmt(r.base) + '</td>' + (r.prevBalancePay > 0 ? '<td>+' + fmt(r.prevBalancePay) + '</td>' : '') +
+    '<td>' + (r.loanDed ? fmt(r.loanDed) : '—') + '</td><td>' + (r.extraDed ? fmt(r.extraDed) : '—') + '</td><td class="big">' + fmt(r.net) + ' ' + cur + '</td></tr></tbody></table>' +
+    (items.length ? '<div class="rc-x"><b>تفاصيل المخصوم:</b> ' + items.join(' — ') + '</div>' : '') +
+    (r.prevBalance > 0 ? '<div class="rc-x"><b>المتأخرات:</b> الإجمالي ' + fmt(r.prevBalance) + ' — المدفوع الآن ' + fmt(r.prevBalancePay) + ' — <b>المتبقي له ' + fmt(r.prevRemaining) + '</b></div>' : '') +
+    '<div class="rc-sign"><span>توقيع المستلم: ____________________</span><span>التاريخ: ____ / ____ / ________</span></div></div>';
+}
+function dvPrintWin(title, body, css) {
+  var w = window.open('', '_blank'); if (!w) { toast('اسمح بالنوافذ المنبثقة في المتصفح', 'danger'); return; }
+  w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>' + esc(title) + '</title><style>' + css + '</style></head><body>' + body + '</body></html>');
+  w.document.close(); w.onload = function () { w.print(); };
+}
+var DV_SLIP_CSS = '@page{size:A4 portrait;margin:8mm}*{box-sizing:border-box;margin:0;padding:0}body{font-family:"Cairo","Tajawal",Arial,sans-serif;direction:rtl;color:#000;font-size:13px}' +
+  '.pg{height:279mm;display:flex;flex-direction:column;justify-content:space-between;page-break-after:always}.pg:last-child{page-break-after:auto}' +
+  '.rc{border:2px solid #000;border-radius:6px;padding:12px 16px;height:131mm;display:flex;flex-direction:column;gap:7px}' +
+  '.rc-co{text-align:center;font-size:17px;font-weight:900}.rc-t{text-align:center;font-size:16px;font-weight:900}.rc-d{text-align:center;font-size:13px;font-weight:700;color:#333}' +
+  '.rc-info{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;border-bottom:1px solid #999;padding-bottom:6px}' +
+  'table{width:100%;border-collapse:collapse}th,td{border:1.5px solid #000;padding:7px;text-align:center;font-weight:700}th{background:#ddd}td.big{font-size:16px;font-weight:900}' +
+  '.rc-x{font-size:12.5px;line-height:1.7;border:1px dashed #777;border-radius:4px;padding:5px 8px}' +
+  '.rc-sign{margin-top:auto;display:flex;justify-content:space-between;font-size:14px;font-weight:700;padding-top:14px}' +
+  '.cut{text-align:center;color:#666;font-size:12px;border-top:2px dashed #888;line-height:0;margin:0 4mm}';
+function dvSlipsHtml(rows, dDate) {
+  var pages = [];
+  for (var i = 0; i < rows.length; i += 2) pages.push('<div class="pg">' + dvReceipt(rows[i], dDate) + (rows[i + 1] ? '<div class="cut"></div>' + dvReceipt(rows[i + 1], dDate) : '') + '</div>');
+  return pages.join('');
+}
+function dvPrintSlips() {
+  var rows = DV.rows.filter(function (r) { return r.include; });
+  if (!rows.length) { toast('لا يوجد موظفون محددون للتسليم', 'warning'); return; }
+  dvPrintWin('قسائم رواتب ' + dvLabel(), dvSlipsHtml(rows, val('dvDate') || dvToday()), DV_SLIP_CSS);
+}
+function dvReprintDelivered() {
+  var rows = DV.rows.filter(function (r) { return r.done && r.frozen && r.frozen.loans; }).map(function (r) { return Object.assign({}, r.frozen, { done: r.done }); });
+  if (!rows.length) { toast('لا توجد قسائم محفوظة لهذا الشهر (التسليمات الجديدة فقط تُحفظ بتفاصيلها)', 'warning'); return; }
+  dvPrintWin('قسائم رواتب ' + dvLabel(), dvSlipsHtmlDelivered(rows), DV_SLIP_CSS);
+}
+function dvSlipsHtmlDelivered(rows) {
+  var pages = [];
+  for (var i = 0; i < rows.length; i += 2) pages.push('<div class="pg">' + dvReceipt(rows[i], rows[i].deliveryDate || '') + (rows[i + 1] ? '<div class="cut"></div>' + dvReceipt(rows[i + 1], rows[i + 1].deliveryDate || '') : '') + '</div>');
+  return pages.join('');
+}
+function dvPrintSheet() {
+  var rows = DV.rows.filter(function (r) { return r.include; });
+  if (!rows.length) { toast('لا يوجد موظفون محددون', 'warning'); return; }
+  var dDate = val('dvDate') || dvToday(), cur = dvCurrency();
+  var tot = function (k) { return rows.reduce(function (s, r) { return s + n(r[k]); }, 0); };
+  var body = '<h2>' + (dvCompany() ? esc(dvCompany()) + ' — ' : '') + 'مسيّر رواتب شهر ' + esc(dvLabel()) + '</h2><div class="sub">تاريخ التسليم: ' + dvDateAr(dDate) + (val('dvDept') ? ' — الفرع: ' + esc(val('dvDept')) : '') + '</div>' +
+    '<table><thead><tr><th>#</th><th>الموظف</th><th>الفرع</th><th>الراتب</th><th>من المتأخرات</th><th>السلف</th><th>الخصومات</th><th>الصافي</th><th style="width:22%">التوقيع</th></tr></thead><tbody>' +
+    rows.map(function (r, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.dept) + '</td><td>' + fmt(r.base) + '</td><td>' + (r.prevBalancePay ? fmt(r.prevBalancePay) : '—') + '</td><td>' + (r.loanDed ? fmt(r.loanDed) : '—') + '</td><td>' + (r.extraDed ? fmt(r.extraDed) : '—') + '</td><td><b>' + fmt(r.net) + '</b></td><td></td></tr>'; }).join('') +
+    '</tbody><tfoot><tr><td colspan="3">الإجمالي</td><td>' + fmt(tot('base')) + '</td><td>' + fmt(tot('prevBalancePay')) + '</td><td>' + fmt(tot('loanDed')) + '</td><td>' + fmt(tot('extraDed')) + '</td><td>' + fmt(tot('net')) + ' ' + cur + '</td><td></td></tr></tfoot></table>';
+  dvPrintWin('مسيّر ' + dvLabel(), body, '@page{size:A4 landscape;margin:10mm}body{font-family:"Cairo","Tajawal",Arial,sans-serif;direction:rtl;color:#000}h2{text-align:center;margin-bottom:4px}.sub{text-align:center;margin-bottom:12px;font-weight:700}table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:7px;text-align:center;font-size:13px}th{background:#ddd}tfoot td{font-weight:900;background:#f2f2f2}tr{height:34px}');
+}
+function dvExportCSV() {
+  var rows = DV.rows.filter(function (r) { return r.include; });
+  if (!rows.length) { toast('لا يوجد موظفون محددون', 'warning'); return; }
+  var q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+  var csv = '﻿' + ['الموظف', 'الفرع', 'الراتب', 'من المتأخرات', 'السلف', 'الخصومات', 'الصافي', 'المتأخرات المتبقية'].map(q).join(',') + '\n' +
+    rows.map(function (r) { return [r.name, r.dept, r.base, r.prevBalancePay, r.loanDed, r.extraDed, r.net, r.prevRemaining].map(q).join(','); }).join('\n');
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.download = 'رواتب_' + DV.month + '.csv'; a.click();
+}
+
+// ── الخطوة 3: التسليم (تسوية دقيقة لما ظهر في الجدول فقط) ──
+function dvDeliver() {
+  var rows = DV.rows.filter(function (r) { return r.include; });
+  if (!rows.length) { toast('حدّد موظفاً واحداً على الأقل', 'warning'); return; }
+  if (!fbDB) { toast('لا يوجد اتصال بقاعدة البيانات', 'danger'); return; }
+  var month = DV.month, dDate = val('dvDate') || dvToday(), cur = dvCurrency();
+  var total = rows.reduce(function (s, r) { return s + r.net; }, 0);
+  var nLoans = 0, nDeds = 0, arrTot = 0;
+  rows.forEach(function (r) { nLoans += r.loans.filter(function (x) { return !x.postponed; }).length; nDeds += r.deds.filter(function (x) { return !x.postponed && !x.recurring; }).length; arrTot += r.prevBalancePay; });
+  if (!confirm('تسليم راتب شهر ' + fmtMonthAr(month) + '\nتاريخ التسليم: ' + dDate + '\nعدد الموظفين: ' + rows.length + '\nالإجمالي: ' + fmt(total) + ' ' + cur +
+    '\n\n• تسديد ' + nLoans + ' سلفة/قسط و' + nDeds + ' خصم (الظاهرة في الجدول فقط)' + (arrTot ? '\n• خصم ' + fmt(arrTot) + ' من أرصدة المتأخرات' : '') +
+    '\n• حفظ نسخة في الأرشيف وتسجيل الرواتب في الخزينة')) return;
+  var btn = document.getElementById('dvDeliverBtn'); btn.disabled = true;
+  var ops = [], log = { at: new Date().toISOString(), by: dvWho(), date: dDate, empIds: [], total: total, loans: [], deds: [], arrears: [] };
+  rows.forEach(function (r) {
+    log.empIds.push(r.empId);
+    r.loans.forEach(function (x) {
+      if (x.postponed) return;
+      var l = DB.loans.find(function (y) { return String(y.id) === String(x.id); }); if (!l) return;
+      var before = dvLoanLeft(l), after = Math.max(0, +(before - x.amt).toFixed(2));
+      log.loans.push({ id: l.id, amt: x.amt, before: before, status: l.status || 'active' });
+      l.remaining = after; if (after <= 0) l.status = 'settled'; l.lastDeductedIn = month;
+      ops.push(fbSet('loans', l.id, l));
+    });
+    r.deds.forEach(function (x) {
+      if (x.postponed || x.recurring) return;
+      var d = DB.deductions.find(function (y) { return String(y.id) === String(x.id); }); if (!d) return;
+      log.deds.push({ id: d.id, status: d.status || 'applied' });
+      d.status = 'settled'; d.settledIn = month;
+      ops.push(fbSet('deductions', d.id, d));
+    });
+    var e = findEmp(r.empId);
+    if (e && (r.prevBalancePay > 0 || n(e.prevBalancePay))) {
+      log.arrears.push({ empId: e.id, pay: r.prevBalancePay, prevPay: n(e.prevBalancePay) });
+      e.prevBalance = Math.max(0, +(n(e.prevBalance) - r.prevBalancePay).toFixed(2)); e.prevBalancePay = 0;
+      ops.push(fbSet('employees', e.id, e));
+    }
+  });
+  var frozen = rows.map(function (r) {
+    return { empId: r.empId, name: r.name, dept: r.dept, natId: r.natId, base: r.base, gross: r.gross, loans: r.loans.filter(function (x) { return !x.postponed; }), deds: r.deds.filter(function (x) { return !x.postponed; }),
+      loanDed: r.loanDed, extraDed: r.extraDed, prevBalance: r.prevBalance, prevBalancePay: r.prevBalancePay, prevRemaining: r.prevRemaining, net: r.net, deliveryDate: dDate };
+  });
+  var prevDoc = DV_DELIVERIES[month] && DV_DELIVERIES[month].emps ? DV_DELIVERIES[month] : null;
+  var emps = Object.assign({}, prevDoc ? prevDoc.emps : {});
+  rows.forEach(function (r) { emps[r.empId] = { name: r.name, net: r.net, date: dDate }; });
+  var allTotal = Object.keys(emps).reduce(function (s, k) { return s + n(emps[k].net); }, 0);
+  var docData = { month: month, emps: emps, total: allTotal, count: Object.keys(emps).length, rolloverDate: dDate, deliveredAt: log.at, deliveredBy: log.by, log: ((prevDoc && prevDoc.log) || []).concat([log]) };
+  ops.push(fbDB.collection('payroll_deliveries').doc(month).set(docData));
+  ops.push(fbDB.collection('payroll_history_details').doc(month).get().then(function (d) {
+    var old = d.exists && d.data().emps ? (d.data().rows || []) : [];
+    old = old.filter(function (x) { return !emps[x.empId] || log.empIds.indexOf(x.empId) < 0; });
+    return fbDB.collection('payroll_history_details').doc(month).set({ month: month, currency: cur, emps: true, rows: old.concat(frozen) });
+  }));
+  var last = (DB.settings && DB.settings.lastRolloverDate) || '';
+  if (dDate > last) { DB.settings.lastRolloverDate = dDate; localStorage.setItem('lastRolloverDate', dDate); ops.push(fbDB.collection('payroll_settings').doc('main').set({ lastRolloverDate: dDate }, { merge: true })); }
+  Promise.all(ops).then(function () {
+    DV_DELIVERIES[month] = docData; DV.delivery = docData; DV.excluded = {}; DV.postponed = {}; DV.arrPay = {};
+    toast('تم تسليم رواتب ' + rows.length + ' موظف ✓', 'success');
+    if (typeof renderAll === 'function') renderAll();
+    dvLoad();
+    setTimeout(function () { _postPayrollToFinance(month, rows); }, 500);
+  }).catch(function (e) { toast('تعذّر الحفظ: ' + e.message, 'danger'); }).then(function () { btn.disabled = false; });
+}
+
+// ── التراجع عن التسليم (يُرجع السلف والخصومات والمتأخرات كما كانت) ──
+function dvUndo() {
+  var month = DV.month, doc = DV_DELIVERIES[month];
+  if (!month || !doc) { toast('هذا الشهر لم يُسلَّم بعد', 'warning'); return; }
+  if (!doc.log) {
+    if (!confirm('هذا الشهر سُلِّم بالنظام السابق، ولا يمكن إرجاع السلف والخصومات تلقائياً.\nإعادة فتح الشهر فقط؟')) return;
+    fbDB.collection('payroll_deliveries').doc(month).delete().then(function () { toast('تم فتح الشهر', 'success'); delete DV_DELIVERIES[month]; dvLoad(); });
+    return;
+  }
+  if (!confirm('التراجع عن كل تسليمات راتب ' + fmtMonthAr(month) + '؟\n\n• ترجع السلف والخصومات غير مسدّدة كما كانت\n• ترجع أرصدة المتأخرات\n\nملاحظة: قيود الرواتب المسجّلة في الخزينة احذفها يدوياً من الخزينة إن لزم.')) return;
+  var ops = [];
+  doc.log.slice().reverse().forEach(function (g) {
+    (g.loans || []).forEach(function (x) { var l = DB.loans.find(function (y) { return String(y.id) === String(x.id); }); if (!l) return; l.remaining = x.before; l.status = x.status === 'settled' ? 'active' : x.status; delete l.lastDeductedIn; ops.push(fbSet('loans', l.id, l)); });
+    (g.deds || []).forEach(function (x) { var d = DB.deductions.find(function (y) { return String(y.id) === String(x.id); }); if (!d) return; d.status = x.status; delete d.settledIn; ops.push(fbSet('deductions', d.id, d)); });
+    (g.arrears || []).forEach(function (x) { var e = findEmp(x.empId); if (!e) return; e.prevBalance = +(n(e.prevBalance) + n(x.pay)).toFixed(2); e.prevBalancePay = x.prevPay || 0; ops.push(fbSet('employees', e.id, e)); });
+  });
+  ops.push(fbDB.collection('payroll_deliveries').doc(month).delete());
+  ops.push(fbDB.collection('payroll_history_details').doc(month).delete());
+  Promise.all(ops).then(function () {
+    delete DV_DELIVERIES[month]; toast('تم التراجع عن تسليم ' + fmtMonthAr(month), 'success');
+    if (typeof renderAll === 'function') renderAll(); dvLoad();
+  }).catch(function (e) { toast('تعذّر التراجع: ' + e.message, 'danger'); });
+}
+
+// ── لوحة "حالة الرواتب" ───────────────────────────────────
+function dvStatus() {
+  var nowM = dvToday().substring(0, 7), months = Object.keys(DV_DELIVERIES).sort();
+  var activeN = DB.employees.filter(dvActiveEmp).length;
+  var info = months.map(function (m) {
+    var d = DV_DELIVERIES[m], cnt = d.emps ? Object.keys(d.emps).length : activeN;
+    return { month: m, date: d.rolloverDate || '', count: cnt, full: !d.emps || cnt >= activeN };
+  });
+  var lastFull = info.filter(function (x) { return x.full; }).pop();
+  var pending = info.filter(function (x) { return !x.full; }).map(function (x) { return { month: x.month, partial: x.count }; });
+  var start = lastFull ? dvMonthAdd(lastFull.month, 1) : (months.length ? months[0] : nowM);
+  for (var m = start, k = 0; m <= nowM && k < 24; m = dvMonthAdd(m, 1), k++) if (!DV_DELIVERIES[m]) pending.push({ month: m, partial: 0 });
+  pending.sort(function (a, b) { return a.month.localeCompare(b.month); });
+  var openLoans = DB.loans.filter(function (l) { return !dvSettled(l.status) && dvLoanLeft(l) > 0; });
+  var arr = DB.employees.filter(function (e) { return n(e.prevBalance) > 0; });
+  return { last: info[info.length - 1] || null, lastFull: lastFull || null, pending: pending, activeN: activeN,
+    loansTotal: openLoans.reduce(function (s, l) { return s + dvLoanLeft(l); }, 0), loansEmps: Object.keys(openLoans.reduce(function (o, l) { o[l.empId] = 1; return o; }, {})).length,
+    arrTotal: arr.reduce(function (s, e) { return s + n(e.prevBalance); }, 0), arrEmps: arr.length };
+}
+function renderPayStatus() {
+  var el = document.getElementById('payStatus'); if (!el) return;
+  var s = dvStatus(), cur = dvCurrency();
+  el.innerHTML = '<div class="card-box mb-4"><div class="card-box-header"><span><i class="fas fa-calendar-check me-2"></i>حالة الرواتب</span>' +
+    '<button class="btn btn-sm btn-light" onclick="show(\'reports\')"><i class="fas fa-chart-bar me-1"></i>التقارير</button></div><div class="p-3 dv-status">' +
+    '<div class="dv-st"><div class="dv-st-l">آخر راتب سُلِّم بالكامل</div><div class="dv-st-v">' + (s.lastFull ? fmtMonthAr(s.lastFull.month) : '—') + '</div><div class="dv-sub">' + (s.lastFull && s.lastFull.date ? 'بتاريخ ' + esc(s.lastFull.date) : 'لا يوجد تسليم بعد') + '</div></div>' +
+    '<div class="dv-st"><div class="dv-st-l">رواتب لم تُسلَّم</div><div class="dv-chips">' + (s.pending.length ? s.pending.map(function (p) {
+      return '<button class="dv-chip' + (p.partial ? ' part' : '') + '" onclick="dvOpen(\'' + p.month + '\')">' + fmtMonthAr(p.month).replace(' م', '') + (p.partial ? ' <small>(' + p.partial + '/' + s.activeN + ')</small>' : '') + '</button>';
+    }).join('') : '<span class="text-success fw-bold"><i class="fas fa-circle-check"></i> كل الرواتب مُسلَّمة</span>') + '</div></div>' +
+    '<div class="dv-st"><div class="dv-st-l">سلف مفتوحة (تُخصم في التسليم القادم)</div><div class="dv-st-v text-danger">' + fmt(s.loansTotal) + ' <small>' + cur + '</small></div><div class="dv-sub">' + s.loansEmps + ' موظف</div></div>' +
+    '<div class="dv-st"><div class="dv-st-l">متأخرات مستحقة للعمال</div><div class="dv-st-v" style="color:#1565c0">' + fmt(s.arrTotal) + ' <small>' + cur + '</small></div><div class="dv-sub">' + s.arrEmps + ' موظف</div></div>' +
+    '</div>' + (s.pending.length ? '<div class="px-3 pb-3"><button class="btn btn-success btn-sm" onclick="dvOpen(\'' + s.pending[0].month + '\')"><i class="fas fa-hand-holding-dollar me-1"></i>تسليم راتب ' + fmtMonthAr(s.pending[0].month) + '</button></div>' : '') + '</div>';
+}
+
+// ── علامات التمييز: محفوظة في قاعدة البيانات (تظهر على كل الأجهزة) ──
+function openRowNote(empId, month) {
+  _rowNoteEmpId = empId; _rowNoteMonth = month;
+  var data = ROW_NOTES['pr_note_' + month + '_' + empId] || null;
+  _rowNoteColor = data ? (data.color || '') : '';
+  document.getElementById('rowNoteText').value = data ? (data.text || '') : '';
+  document.querySelectorAll('#rowNotePopover button[onclick^="setRowNoteColor"]').forEach(function (b) {
+    b.style.border = '2px solid transparent';
+    if (_rowNoteColor && b.style.background === _rowNoteColor) b.style.border = '2px solid #fff';
+  });
+  var row = document.getElementById('prow_' + empId), pop = document.getElementById('rowNotePopover');
+  pop.style.display = 'block';
+  var rect = row ? row.getBoundingClientRect() : { top: 200 };
+  pop.style.top = Math.max(10, Math.min(rect.top, window.innerHeight - 260)) + 'px';
+  pop.style.left = Math.max(10, window.innerWidth / 2 - 120) + 'px';
+  document.getElementById('rowNoteText').focus();
+}
+function saveRowNote() {
+  var key = 'pr_note_' + _rowNoteMonth + '_' + _rowNoteEmpId, v = { color: _rowNoteColor || '#ffa726', text: document.getElementById('rowNoteText').value.trim() };
+  ROW_NOTES[key] = v; if (fbDB) fbDB.collection('payroll_notes').doc(key).set(v);
+  applyRowNote(_rowNoteEmpId, v.color, v.text); closeRowNotePopover();
+  if (document.getElementById('deliver').classList.contains('active')) dvRender();
+}
+function clearRowNote() {
+  var key = 'pr_note_' + _rowNoteMonth + '_' + _rowNoteEmpId;
+  delete ROW_NOTES[key]; if (fbDB) fbDB.collection('payroll_notes').doc(key).delete();
+  applyRowNote(_rowNoteEmpId, '', ''); closeRowNotePopover();
+  if (document.getElementById('deliver').classList.contains('active')) dvRender();
+}
+
+// ── ربط بالواجهة ──────────────────────────────────────────
+// التسوية القديمة التلقائية للخصومات تتعارض مع الرواتب غير المنتظمة — صارت التسوية عند التسليم فقط
+autoSettleOldDeds = function () {};
+(function () {
+  var _show = show;
+  show = function (name) {
+    _show(name);
+    if (name === 'deductions') document.querySelectorAll('.sidebar .nav-link').forEach(function (b) { if ((b.getAttribute('onclick') || '').indexOf("'loans'") >= 0) b.classList.add('active'); });
+    document.querySelectorAll('.mob-pr-btn').forEach(function (b) { if (name === 'deductions' && b.dataset.sec === 'loans') b.classList.add('active'); });
+    if (name === 'deliver') dvInit();
+    if (name === 'dashboard') renderPayStatus();
+  };
+  var _rd = renderDash;
+  renderDash = function () { _rd(); renderPayStatus(); };
+  dvWatchDeliveries();
+})();
 </script>
 </body>
 </html>
