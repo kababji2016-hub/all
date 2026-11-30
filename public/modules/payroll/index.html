@@ -2227,7 +2227,7 @@ function renderLoans(rows) {
   setText('loanCount', rows.length);
   tbody('loanTbl', rows.map(function(l,i){
     var emp = findEmp(l.empId);
-    var empName = emp ? esc(emp.name) : (l.empName ? esc(l.empName) : esc(l.empId));
+    var empName = esc(empLabel(l));
     var dept = l.dept || (emp ? emp.dept : '');
     var st = String(l.status||'').toLowerCase();
     var alertCls = getLoanAlertClass(l);
@@ -2242,7 +2242,7 @@ function renderDeds(rows) {
   setText('dedCount', rows.length);
   tbody('dedTbl', rows.map(function(d,i){
     var emp = findEmp(d.empId);
-    var empName = emp ? esc(emp.name) : (d.empName ? esc(d.empName) : esc(d.empId));
+    var empName = esc(empLabel(d));
     var dept = d.dept || (emp ? emp.dept : '');
     var st = String(d.status||'').toLowerCase();
     var stBadge = (st==='applied'||st==='recurring')?'badge-on':st==='pending'?'badge-warn':'badge-off';
@@ -2269,7 +2269,7 @@ function filterLoans() {
     if (stat && String(l.status||'').toLowerCase()!==stat) return false;
     if (type && !String(l.type||'').toLowerCase().includes(type.toLowerCase())) return false;
     if (dept) { var e=findEmp(l.empId); if(!e||e.dept!==dept) return false; }
-    if (q) { var e2=findEmp(l.empId); if(!(e2?e2.name:'').toLowerCase().includes(q)&&!(l.empName||'').toLowerCase().includes(q)) return false; }
+    if (q) { if(!empLabel(l).toLowerCase().includes(q)) return false; }
     return true;
   }));
 }
@@ -2282,7 +2282,7 @@ function filterDeds() {
     if (mth && String(d.month||'').substring(0,7)!==mth) return false;
     if (type && !String(d.type||'').toLowerCase().includes(type.toLowerCase())) return false;
     if (dept) { var e=findEmp(d.empId); if(!e||e.dept!==dept) return false; }
-    if (q) { var e2=findEmp(d.empId); if(!(e2?e2.name:'').toLowerCase().includes(q)&&!(d.empName||'').toLowerCase().includes(q)) return false; }
+    if (q) { if(!empLabel(d).toLowerCase().includes(q)) return false; }
     return true;
   }));
 }
@@ -3521,7 +3521,7 @@ function renderRptLoans(from, to) {
     return true;
   });
   rptHeaders=['الموظف','الفرع','النوع','المبلغ','المتبقي','القسط','التاريخ','الحالة'];
-  rptCache=rows.map(function(l){var e=findEmp(l.empId);return[e?e.name:(l.empName||l.empId),l.dept||(e?e.dept:''),l.type,l.amount,l.remaining,l.monthly,fmtDate(l.date),l.status==='settled'?'مسدّد':(l.status==='active'?'نشط':(l.status||''))];});
+  rptCache=rows.map(function(l){var e=findEmp(l.empId);return[empLabel(l),l.dept||(e?e.dept:''),l.type,l.amount,l.remaining,l.monthly,fmtDate(l.date),l.status==='settled'?'مسدّد':(l.status==='active'?'نشط':(l.status||''))];});
   var tot=rows.reduce(function(s,l){return s+n(l.remaining);},0);
   var rangeLbl = (from||to) ? ' — من '+(from?fmtDate(from):'البداية')+' إلى '+(to?fmtDate(to):'اليوم') : '';
   document.getElementById('rptResult').innerHTML=
@@ -3531,14 +3531,14 @@ function renderRptLoans(from, to) {
     rptCache.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+esc(String(c||''))+'</td>';}).join('')+'</tr>';}).join('')+
     '</tbody><tfoot class="table-secondary fw-bold"><tr><td colspan="4" class="text-end">إجمالي المتبقي</td><td colspan="4">'+fmt(tot)+'</td></tr></tfoot></table></div>';
 
-  _rptEmpData = rows.map(function(l){var e=findEmp(l.empId);return {name:e?e.name:(l.empName||l.empId), dept:l.dept||(e?e.dept:'')};});
+  _rptEmpData = rows.map(function(l){var e=findEmp(l.empId);return {name:empLabel(l), dept:l.dept||(e?e.dept:'')};});
   buildEmpPicker(_rptEmpData.map(function(r){return r.name;}).filter(function(v,i,a){return a.indexOf(v)===i;}));
 }
 
 function renderRptDeds(month) {
   var rows=month?DB.deductions.filter(function(d){return String(d.month||'').substring(0,7)===month;}):DB.deductions;
   rptHeaders=['الموظف','الفرع','النوع','المبلغ','تاريخ الخصم','البيان','الحالة'];
-  rptCache=rows.map(function(d){var e=findEmp(d.empId);return[e?e.name:(d.empName||d.empId),d.dept||(e?e.dept:''),d.type,d.amount,(d.absDate?fmtDate(d.absDate):fmtMonth(d.month)),d.desc||'',d.status];});
+  rptCache=rows.map(function(d){var e=findEmp(d.empId);return[empLabel(d),d.dept||(e?e.dept:''),d.type,d.amount,(d.absDate?fmtDate(d.absDate):fmtMonth(d.month)),d.desc||'',d.status];});
   var tot=rows.reduce(function(s,d){return s+n(d.amount);},0);
   document.getElementById('rptResult').innerHTML=
     '<div class="card-box-header"><span>كشف الخصومات'+(month?' — '+month:'')+'</span></div>'+
@@ -3881,7 +3881,7 @@ function doSaveLoan(e) {
 
   var rec = {
     id: val('l_id') || ('LOAN-'+Date.now()),
-    empId: val('l_empId'),
+    empId: val('l_empId'), empName: (findEmp(val('l_empId')) || {}).name || '',
     dept:  val('l_dept'),
     type:  type,
     amount: amount, monthly: monthly, remaining: remaining,
@@ -4007,7 +4007,7 @@ function doSaveDed(e) {
   e.preventDefault();
   var rec = {
     id:      val('d_id') || ('DED-'+Date.now()),
-    empId:   val('d_empId'),
+    empId:   val('d_empId'), empName: (findEmp(val('d_empId')) || {}).name || '',
     type:    val('d_type'),
     amount:  +val('d_amount') || 0,
     month:   val('d_month'),
@@ -4031,7 +4031,13 @@ function doSaveDed(e) {
 //  Delete
 // ============================================================
 function del(sheet,id) {
+  if (sheet === 'employees') {
+    var openL = DB.loans.filter(function(l){ return String(l.empId)===String(id) && !/settled|مسد/.test(String(l.status||'')); }).length;
+    var openD = DB.deductions.filter(function(d){ return String(d.empId)===String(id) && !/settled|مسد/.test(String(d.status||'')); }).length;
+    if ((openL || openD) && !confirm('تنبيه: هذا الموظف عليه ' + openL + ' سلفة و' + openD + ' خصم غير مسدّد.\nالأفضل تغيير حالته إلى "غير نشط" بدل الحذف.\n\nمتابعة الحذف رغم ذلك؟')) return;
+  }
   if (!confirm('هل أنت متأكد من الحذف؟')) return;
+  if (sheet === 'employees') { var _de = findEmp(id); if (_de && _de.name) EMP_NAME_CACHE[String(id)] = _de.name; }
   DB[sheet] = (DB[sheet]||[]).filter(function(r){ return String(r.id)!==String(id); });
   renderAll();
   fbDelete(sheet, id).then(function(){
@@ -4180,6 +4186,26 @@ function actionBtns(type,id) {
 }
 
 function findEmp(id) { return DB.employees.find(function(e){ return String(e.id)===String(id); }); }
+// اسم الموظف لأي سجل (سلفة/خصم): من الموظفين، ثم الاسم المحفوظ في السجل، ثم أرشيف المسيّرات — بدل إظهار رقمه
+var EMP_NAME_CACHE = {};
+function empLabel(rec) {
+  var e = findEmp(rec && rec.empId);
+  if (e && e.name) return e.name;
+  if (rec && rec.empName) return rec.empName;
+  if (rec && EMP_NAME_CACHE[String(rec.empId)]) return EMP_NAME_CACHE[String(rec.empId)];
+  return rec && rec.empId ? 'موظف غير موجود (' + rec.empId + ')' : '—';
+}
+function loadEmpNameCache() {
+  if (typeof fbDB === 'undefined' || !fbDB) { setTimeout(loadEmpNameCache, 1000); return; }
+  ['payroll_history_details', 'payroll_sheets'].forEach(function (col) {
+    fbDB.collection(col).get().then(function (s) {
+      var added = 0;
+      s.forEach(function (d) { (d.data().rows || []).forEach(function (r) { if (r && r.empId && r.name && !EMP_NAME_CACHE[String(r.empId)]) { EMP_NAME_CACHE[String(r.empId)] = r.name; added++; } }); });
+      if (added && typeof filterLoans === 'function') { filterLoans(); filterDeds(); }
+    }).catch(function () {});
+  });
+}
+setTimeout(loadEmpNameCache, 1500);
 function isEmpActive(empId) {
   var emp = findEmp(empId);
   if (!emp) return false;
