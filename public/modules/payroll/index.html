@@ -804,7 +804,7 @@ tr.dv-done td{background:var(--surface2)}
         <div class="dv-f"><label>اسم الشهر في الطباعة</label><input type="text" id="dvLabel" class="form-control form-control-sm" placeholder="مثال: سبتمبر 2026 م"></div>
         <button class="btn btn-sm btn-outline-primary" onclick="dvPrintSlips()"><i class="fas fa-signature me-1"></i>طباعة قسائم التوقيع</button>
         <button class="btn btn-sm btn-success" id="dvDeliverBtn" onclick="dvDeliver()"><i class="fas fa-check-double me-1"></i>تسليم الرواتب</button>
-        <div class="dv-hint"><i class="fas fa-circle-info"></i> "تسليم الرواتب" يسدّد السلف والخصومات الظاهرة في الجدول فقط، ويخصم المدفوع من المتأخرات، ويسجّل الرواتب في الخزينة.</div>
+        <div class="dv-hint"><i class="fas fa-circle-info"></i> "تسليم الرواتب" يسدّد السلف والخصومات الظاهرة في الجدول فقط، ويخصم المدفوع من المتأخرات. الرواتب لا تُسجَّل في الخزينة تلقائياً — أضفها يدوياً من الخزينة إن سُلِّمت منها.</div>
       </div>
     </div>
   </div>
@@ -4292,7 +4292,6 @@ function markPayrollDelivered() {
 
 function _doRolloverFinalize(month, rolloverDate, total, currency, frozenCache) {
   // النظام الشامل: عرض تسجيل الرواتب كمصروف في الخزينة
-  setTimeout(function () { _postPayrollToFinance(month, frozenCache); }, 600);
   // حفظ تاريخ الترحيل
   if (!DB.settings) DB.settings = {};
   DB.settings.lastRolloverDate = rolloverDate;
@@ -4943,7 +4942,7 @@ function dvDeliver() {
   rows.forEach(function (r) { nLoans += r.loans.filter(function (x) { return !x.postponed; }).length; nDeds += r.deds.filter(function (x) { return !x.postponed && !x.recurring; }).length; arrTot += r.prevBalancePay; });
   if (!confirm('تسليم راتب شهر ' + fmtMonthAr(month) + '\nتاريخ التسليم: ' + dDate + '\nعدد الموظفين: ' + rows.length + '\nالإجمالي: ' + fmt(total) + ' ' + cur +
     '\n\n• تسديد ' + nLoans + ' سلفة/قسط و' + nDeds + ' خصم (الظاهرة في الجدول فقط)' + (arrTot ? '\n• خصم ' + fmt(arrTot) + ' من أرصدة المتأخرات' : '') +
-    '\n• حفظ نسخة في الأرشيف وتسجيل الرواتب في الخزينة')) return;
+    '\n• حفظ نسخة في الأرشيف (بدون تسجيل في الخزينة)')) return;
   var btn = document.getElementById('dvDeliverBtn'); btn.disabled = true;
   var ops = [], log = { at: new Date().toISOString(), by: dvWho(), date: dDate, empIds: [], total: total, loans: [], deds: [], arrears: [] };
   rows.forEach(function (r) {
@@ -4992,7 +4991,6 @@ function dvDeliver() {
     toast('تم تسليم رواتب ' + rows.length + ' موظف ✓', 'success');
     if (typeof renderAll === 'function') renderAll();
     dvLoad();
-    setTimeout(function () { _postPayrollToFinance(month, rows); }, 500);
   }).catch(function (e) { toast('تعذّر الحفظ: ' + e.message, 'danger'); }).then(function () { btn.disabled = false; });
 }
 
@@ -5005,7 +5003,7 @@ function dvUndo() {
     fbDB.collection('payroll_deliveries').doc(month).delete().then(function () { toast('تم فتح الشهر', 'success'); delete DV_DELIVERIES[month]; dvLoad(); });
     return;
   }
-  if (!confirm('التراجع عن كل تسليمات راتب ' + fmtMonthAr(month) + '؟\n\n• ترجع السلف والخصومات غير مسدّدة كما كانت\n• ترجع أرصدة المتأخرات\n\nملاحظة: قيود الرواتب المسجّلة في الخزينة احذفها يدوياً من الخزينة إن لزم.')) return;
+  if (!confirm('التراجع عن كل تسليمات راتب ' + fmtMonthAr(month) + '؟\n\n• ترجع السلف والخصومات غير مسدّدة كما كانت\n• ترجع أرصدة المتأخرات\n\nملاحظة: إن كنت أضفت الرواتب يدوياً في الخزينة فاحذفها من الخزينة إن لزم.')) return;
   var ops = [];
   doc.log.slice().reverse().forEach(function (g) {
     (g.loans || []).forEach(function (x) { var l = DB.loans.find(function (y) { return String(y.id) === String(x.id); }); if (!l) return; l.remaining = x.before; l.status = x.status === 'settled' ? 'active' : x.status; delete l.lastDeductedIn; ops.push(fbSet('loans', l.id, l)); });
