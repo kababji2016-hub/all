@@ -804,7 +804,7 @@ tr.dv-done td{background:var(--surface2)}
         <div class="dv-f"><label>اسم الشهر في الطباعة</label><input type="text" id="dvLabel" class="form-control form-control-sm" placeholder="مثال: سبتمبر 2026 م"></div>
         <button class="btn btn-sm btn-outline-primary" onclick="dvPrintSlips()"><i class="fas fa-signature me-1"></i>طباعة قسائم التوقيع</button>
         <button class="btn btn-sm btn-success" id="dvDeliverBtn" onclick="dvDeliver()"><i class="fas fa-check-double me-1"></i>تسليم الرواتب</button>
-        <div class="dv-hint"><i class="fas fa-circle-info"></i> "تسليم الرواتب" يسدّد السلف والخصومات الظاهرة في الجدول فقط، ويخصم المدفوع من المتأخرات. الرواتب لا تُسجَّل في الخزينة تلقائياً — أضفها يدوياً من الخزينة إن سُلِّمت منها.</div>
+        <div class="dv-hint"><i class="fas fa-circle-info"></i> "تسليم الرواتب" يسدّد السلف والخصومات الظاهرة في الجدول فقط، ويخصم المدفوع من المتأخرات، و<b>ينزّل نسخة Excel</b> على جهازك تلقائياً. الرواتب لا تُسجَّل في الخزينة تلقائياً — أضفها يدوياً من الخزينة إن سُلِّمت منها.</div>
       </div>
     </div>
   </div>
@@ -4922,13 +4922,54 @@ function dvPrintSheet() {
   dvPrintWin('مسيّر ' + dvLabel(), body, '@page{size:A4 landscape;margin:10mm}body{font-family:"Cairo","Tajawal",Arial,sans-serif;direction:rtl;color:#000}h2{text-align:center;margin-bottom:4px}.sub{text-align:center;margin-bottom:12px;font-weight:700}table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:7px;text-align:center;font-size:13px}th{background:#ddd}tfoot td{font-weight:900;background:#f2f2f2}tr{height:34px}');
 }
 function dvExportCSV() {
+  // المحددون للتسليم، وإن لم يوجد فالمسلَّمون في هذا الشهر (من النسخة المحفوظة)
   var rows = DV.rows.filter(function (r) { return r.include; });
-  if (!rows.length) { toast('لا يوجد موظفون محددون', 'warning'); return; }
-  var q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
-  var csv = '﻿' + ['الموظف', 'الفرع', 'الراتب', 'من المتأخرات', 'السلف', 'الخصومات', 'الصافي', 'المتأخرات المتبقية'].map(q).join(',') + '\n' +
-    rows.map(function (r) { return [r.name, r.dept, r.base, r.prevBalancePay, r.loanDed, r.extraDed, r.net, r.prevRemaining].map(q).join(','); }).join('\n');
-  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-  a.download = 'رواتب_' + DV.month + '.csv'; a.click();
+  if (rows.length) return dvExcel(rows, DV.month, val('dvDate') || dvToday(), false);
+  var done = DV.rows.filter(function (r) { return r.done && r.frozen; }).map(function (r) { return r.frozen; });
+  if (done.length) return dvExcel(done, DV.month, '', true);
+  toast('لا يوجد موظفون محددون', 'warning');
+}
+// ملف Excel حقيقي (xlsx) — نسخة احتياطية لكل تسليم: ورقة الرواتب + ورقة تفاصيل السلف والخصومات
+function dvLoadXlsx(cb) {
+  if (window.XLSX) return cb();
+  var s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  s.onload = cb; s.onerror = function () { toast('تعذّر تحميل أداة Excel — تحقق من الإنترنت', 'danger'); };
+  document.head.appendChild(s);
+}
+function dvExcel(rows, month, dDate, delivered) {
+  dvLoadXlsx(function () {
+    var cur = dvCurrency(), label = val('dvLabel') || fmtMonthAr(month);
+    var head = [
+      [(dvCompany() ? dvCompany() + ' — ' : '') + 'رواتب شهر ' + label],
+      [(delivered ? 'تاريخ التسليم: ' : 'تاريخ التسليم المتوقع: ') + (dDate || (rows[0] && rows[0].deliveryDate) || '') + '   —   تاريخ الحفظ: ' + new Date().toLocaleString('en-GB')],
+      [],
+      ['#', 'الموظف', 'الفرع', 'الهوية', 'الراتب', 'من المتأخرات', 'السلف', 'الخصومات', 'الصافي المستلم', 'المتأخرات المتبقية', 'تاريخ التسليم', 'التوقيع']
+    ];
+    var body = rows.map(function (r, i) {
+      return [i + 1, r.name, r.dept || '', r.natId || '', n(r.base), n(r.prevBalancePay), n(r.loanDed), n(r.extraDed), n(r.net), n(r.prevRemaining), r.deliveryDate || dDate || '', ''];
+    });
+    var tot = function (k) { return rows.reduce(function (s, r) { return s + n(r[k]); }, 0); };
+    var foot = [['', 'الإجمالي', '', '', tot('base'), tot('prevBalancePay'), tot('loanDed'), tot('extraDed'), tot('net'), tot('prevRemaining'), cur, '']];
+    var ws = XLSX.utils.aoa_to_sheet(head.concat(body, foot));
+    ws['!cols'] = [{ wch: 4 }, { wch: 22 }, { wch: 14 }, { wch: 13 }, { wch: 10 }, { wch: 12 }, { wch: 10 }, { wch: 10 }, { wch: 13 }, { wch: 14 }, { wch: 12 }, { wch: 18 }];
+    ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 11 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 11 } }];
+    // تفاصيل كل سلفة وخصم
+    var det = [['الموظف', 'الفرع', 'البند', 'النوع', 'التاريخ / الشهر', 'المبلغ', 'البيان']];
+    rows.forEach(function (r) {
+      (r.loans || []).forEach(function (l) { if (!l.postponed) det.push([r.name, r.dept || '', 'سلفة / قسط', l.type || '', l.date || '', n(l.amt), l.reason || '']); });
+      (r.deds || []).forEach(function (d) { if (!d.postponed) det.push([r.name, r.dept || '', 'خصم', d.type || '', d.recurring ? 'متكرر' : (d.month || ''), n(d.amt), d.desc || '']); });
+      if (n(r.prevBalancePay) > 0) det.push([r.name, r.dept || '', 'دفع من المتأخرات', '', '', n(r.prevBalancePay), 'الإجمالي ' + n(r.prevBalance) + ' — المتبقي ' + n(r.prevRemaining)]);
+    });
+    var ws2 = XLSX.utils.aoa_to_sheet(det);
+    ws2['!cols'] = [{ wch: 22 }, { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 14 }, { wch: 10 }, { wch: 30 }];
+    var wb = XLSX.utils.book_new();
+    wb.Workbook = { Views: [{ RTL: true }] };
+    XLSX.utils.book_append_sheet(wb, ws, 'الرواتب');
+    XLSX.utils.book_append_sheet(wb, ws2, 'تفاصيل الخصم');
+    var stamp = (dDate || dvToday()).replace(/-/g, '');
+    XLSX.writeFile(wb, 'رواتب_' + month + (delivered ? '_تسليم_' + stamp : '_مسودة') + '.xlsx');
+  });
 }
 
 // ── الخطوة 3: التسليم (تسوية دقيقة لما ظهر في الجدول فقط) ──
@@ -4988,7 +5029,8 @@ function dvDeliver() {
   if (dDate > last) { DB.settings.lastRolloverDate = dDate; localStorage.setItem('lastRolloverDate', dDate); ops.push(fbDB.collection('payroll_settings').doc('main').set({ lastRolloverDate: dDate }, { merge: true })); }
   Promise.all(ops).then(function () {
     DV_DELIVERIES[month] = docData; DV.delivery = docData; DV.excluded = {}; DV.postponed = {}; DV.arrPay = {};
-    toast('تم تسليم رواتب ' + rows.length + ' موظف ✓', 'success');
+    toast('تم تسليم رواتب ' + rows.length + ' موظف ✓ — جاري تنزيل نسخة Excel', 'success');
+    dvExcel(frozen, month, dDate, true);
     if (typeof renderAll === 'function') renderAll();
     dvLoad();
   }).catch(function (e) { toast('تعذّر الحفظ: ' + e.message, 'danger'); }).then(function () { btn.disabled = false; });
