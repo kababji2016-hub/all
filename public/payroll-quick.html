@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تسجيل سلفة / خصم</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png">
+<meta name="theme-color" content="#0f2942">
+<!-- تسجيل سريع لسلفة عامل أو خصم إداري — يحفظ مباشرة في نظام الرواتب
+     (payroll_loans / payroll_deductions) بنفس شكل السجلات في modules/payroll.
+     يحتاج تسجيل دخول وصلاحية نظام الرواتب (AllCore.guard). -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="/core/firebase-config.js"></script>
+<script src="/core/modules.js"></script>
+<script src="/core/core.js"></script>
+<style>
+  :root {
+    --brand: #0f2942; --bg: #f3f5f8; --card: #fff; --text: #1b2430; --muted: #6b7585; --line: #dfe3ea;
+    --field: #f8fafc; --accent: #1f6fb2; --ok: #16914f; --okd: #107841; --err: #c62828; --warn: #b26a00;
+    --loan: #1f6fb2; --ded: #c2410c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0d1520; --card: #16212f; --text: #e8edf3; --muted: #93a0b2; --line: #263345; --field: #1b2838;
+            --accent: #6cb4f0; --ok: #2fae6c; --okd: #24945a; --err: #ff6b6b; --warn: #f0b44c; --loan: #4c9be0; --ded: #f08a4b; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif; }
+  header { background: var(--brand); color: #fff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  header h1 { margin: 0; font-size: 18px; }
+  header .who { font-size: 12px; opacity: .8; }
+  main { max-width: 560px; margin: 0 auto; padding: 14px 16px 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tabs button { flex: 1; padding: 12px; font: inherit; font-size: 16px; font-weight: 700; border-radius: 10px; cursor: pointer;
+    border: 2px solid var(--line); background: var(--field); color: var(--muted); }
+  .tabs button.on[data-t="loan"] { border-color: var(--loan); background: var(--loan); color: #fff; }
+  .tabs button.on[data-t="ded"]  { border-color: var(--ded);  background: var(--ded);  color: #fff; }
+  .row { display: flex; gap: 10px; }
+  .row > .f { flex: 1; min-width: 0; }
+  .f { margin-bottom: 12px; }
+  .f label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 5px; }
+  .f label b { color: var(--err); }
+  input, select, textarea { width: 100%; font: inherit; font-size: 16px; padding: 9px 10px; border: 1.5px solid var(--line);
+    border-radius: 9px; background: var(--field); color: var(--text); outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  input.num { direction: ltr; text-align: center; font-size: 20px; font-weight: 700; }
+  textarea { resize: vertical; min-height: 60px; }
+  .hint { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .empinfo { font-size: 13px; color: var(--accent); margin-top: 5px; min-height: 18px; }
+  #saveBtn { width: 100%; padding: 14px; font: inherit; font-size: 18px; font-weight: 800; color: #fff; background: var(--ok);
+    border: 0; border-radius: 11px; cursor: pointer; }
+  #saveBtn:hover { background: var(--okd); }
+  #saveBtn:disabled { background: #9aa4b2; cursor: default; }
+  #msg { margin-top: 10px; min-height: 22px; font-weight: 700; text-align: center; }
+  #msg.ok { color: var(--ok); } #msg.err { color: var(--err); }
+  .hidden { display: none !important; }
+  h2 { font-size: 15px; margin: 0 0 8px; color: var(--muted); }
+  .item { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
+  .item:first-of-type { border-top: 0; }
+  .item .tag { flex: none; font-size: 12px; font-weight: 700; color: #fff; border-radius: 6px; padding: 2px 8px; }
+  .item .tag.loan { background: var(--loan); } .item .tag.ded { background: var(--ded); }
+  .item .d { flex: 1; min-width: 0; }
+  .item .d small { color: var(--muted); }
+  .item button { flex: none; font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--field); color: var(--err); cursor: pointer; }
+  #loading { text-align: center; padding: 40px 16px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>💵 تسجيل سلفة / خصم</h1>
+  <span class="who" id="who"></span>
+</header>
+<main>
+  <div id="loading">جاري تحميل الموظفين...</div>
+
+  <div id="app" class="hidden">
+    <div class="card">
+      <div class="tabs">
+        <button type="button" data-t="loan" class="on">💵 سلفة</button>
+        <button type="button" data-t="ded">➖ خصم إداري</button>
+      </div>
+
+      <div class="row">
+        <div class="f">
+          <label for="dept">الفرع</label>
+          <select id="dept"></select>
+        </div>
+        <div class="f">
+          <label for="emp">الموظف <b>*</b></label>
+          <select id="emp"></select>
+        </div>
+      </div>
+      <div class="empinfo" id="empInfo"></div>
+
+      <!-- سلفة -->
+      <div id="loanFields">
+        <div class="row">
+          <div class="f">
+            <label for="lAmount">مبلغ السلفة (ريال) <b>*</b></label>
+            <input id="lAmount" class="num" inputmode="decimal" autocomplete="off" placeholder="0">
+          </div>
+          <div class="f">
+            <label for="lDate">تاريخ السلفة</label>
+            <input id="lDate" type="date">
+          </div>
+        </div>
+        <div class="f">
+          <label for="lReason">سبب السلفة</label>
+          <input id="lReason" placeholder="سبب السلفة..." autocomplete="off">
+        </div>
+        <div class="hint">السلفة تنخصم كاملة من راتب الشهر (نفس طريقة نظام الرواتب).</div>
+      </div>
+
+      <!-- خصم -->
+      <div id="dedFields" class="hidden">
+        <div class="row">
+          <div class="f">
+            <label for="dType">نوع الخصم</label>
+            <select id="dType">
+              <option value="جزاء">جزاء</option>
+              <option value="مخالفة">مخالفة</option>
+              <option value="تأخير">تأخير</option>
+              <option value="غياب">غياب</option>
+              <option value="غياب بدون أذن">غياب بدون أذن</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+          </div>
+          <div class="f">
+            <label for="dDays">عدد الأيام (اختياري)</label>
+            <input id="dDays" class="num" inputmode="decimal" autocomplete="off" placeholder="0">
+          </div>
+        </div>
+        <div class="row">
+          <div class="f">
+            <label for="dAmount">مبلغ الخصم (ريال) <b>*</b></label>
+            <input id="dAmount" class="num" inputmode="decimal" autocomplete="off" placeholder="0">
+          </div>
+          <div class="f">
+            <label for="dDate">تاريخ الخصم</label>
+            <input id="dDate" type="date">
+          </div>
+        </div>
+        <div class="f">
+          <label for="dMonth">يُخصم من راتب شهر</label>
+          <input id="dMonth" type="month">
+        </div>
+        <div class="f">
+          <label for="dDesc">البيان</label>
+          <input id="dDesc" placeholder="سبب الخصم..." autocomplete="off">
+        </div>
+        <div class="hint">إذا كتبت عدد الأيام، المبلغ يتحسب لحاله (الراتب الأساسي ÷ 30 × الأيام).</div>
+      </div>
+
+      <button id="saveBtn" type="button" style="margin-top:12px">حفظ</button>
+      <div id="msg"></div>
+    </div>
+
+    <div class="card" id="recentCard">
+      <h2>المسجّل الآن (من هذا الجهاز)</h2>
+      <div id="recent"><div class="hint">لسا ما سجّلت شي.</div></div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var db = null, employees = [], tab = 'loan', saving = false, recent = [];
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function todayLocal() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function num(s) {   // يقبل الأرقام العربية والفاصلة
+    s = String(s || '').replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 0x660; })
+                       .replace(/[۰-۹]/g, function (c) { return c.charCodeAt(0) - 0x6F0; })
+                       .replace(/[٫,]/g, '.').replace(/[^\d.]/g, '');
+    var v = parseFloat(s);
+    return isFinite(v) ? v : 0;
+  }
+  function money(v) { return Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+  function isActive(e) { var s = String(e.status || '').toLowerCase(); return !s || s === 'active' || s === 'نشط'; }
+  function msg(t, cls) { $('msg').textContent = t; $('msg').className = cls || ''; }
+  function findEmp(id) { return employees.filter(function (e) { return String(e.id) === String(id); })[0] || null; }
+
+  // ---------- الموظفين ----------
+  function fillDepts() {
+    var depts = employees.map(function (e) { return e.dept; }).filter(Boolean)
+      .filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
+    $('dept').innerHTML = '<option value="">كل الفروع</option>' + depts.map(function (d) { return '<option>' + esc(d) + '</option>'; }).join('');
+  }
+  function fillEmps(keep) {
+    var d = $('dept').value;
+    var list = employees.filter(function (e) { return !d || e.dept === d; })
+      .sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); });
+    $('emp').innerHTML = '<option value="">-- اختر موظف --</option>' +
+      list.map(function (e) { return '<option value="' + esc(e.id) + '">' + esc(e.name) + (d ? '' : (e.dept ? ' — ' + esc(e.dept) : '')) + '</option>'; }).join('');
+    if (keep && list.some(function (e) { return String(e.id) === String(keep); })) $('emp').value = keep;
+    showEmpInfo();
+  }
+  function showEmpInfo() {
+    var e = findEmp($('emp').value);
+    $('empInfo').textContent = e ? ('الفرع: ' + (e.dept || '—') + (e.basic ? '   •   الراتب الأساسي: ' + money(+e.basic) + ' ريال' : '')) : '';
+    calcDays();
+  }
+  function calcDays() {
+    var days = num($('dDays').value), e = findEmp($('emp').value);
+    if (days > 0 && e && +e.basic) $('dAmount').value = +(days * (+e.basic) / 30).toFixed(2);
+  }
+
+  // ---------- التبويبات ----------
+  function setTab(t) {
+    tab = t;
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.classList.toggle('on', b.dataset.t === t); });
+    $('loanFields').classList.toggle('hidden', t !== 'loan');
+    $('dedFields').classList.toggle('hidden', t !== 'ded');
+    updateSaveLabel(); msg('');
+  }
+  function updateSaveLabel() {
+    var e = findEmp($('emp').value);
+    var amt = tab === 'loan' ? num($('lAmount').value) : num($('dAmount').value);
+    $('saveBtn').textContent = (tab === 'loan' ? 'حفظ السلفة' : 'حفظ الخصم') +
+      (e && amt ? '  (' + money(amt) + ' ريال — ' + e.name + ')' : '');
+  }
+
+  // ---------- الحفظ ----------
+  function save() {
+    if (saving) return;
+    var e = findEmp($('emp').value);
+    if (!e) { msg('اختر الموظف أولاً', 'err'); $('emp').focus(); return; }
+    var col, rec, label;
+    if (tab === 'loan') {
+      var a = num($('lAmount').value);
+      if (!(a > 0)) { msg('اكتب مبلغ السلفة', 'err'); $('lAmount').focus(); return; }
+      // نفس شكل doSaveLoan في نظام الرواتب (سلفة: تنخصم كاملة)
+      rec = { id: 'LOAN-' + Date.now(), empId: String(e.id), dept: e.dept || '', type: 'سلفة',
+              amount: a, monthly: a, remaining: a, date: $('lDate').value || todayLocal(),
+              reason: $('lReason').value.trim(), status: 'active' };
+      col = 'payroll_loans'; label = 'سلفة';
+    } else {
+      var d = num($('dAmount').value);
+      if (!(d > 0)) { msg('اكتب مبلغ الخصم', 'err'); $('dAmount').focus(); return; }
+      var days = num($('dDays').value), absDate = $('dDate').value || todayLocal();
+      // نفس شكل doSaveDed في نظام الرواتب
+      rec = { id: 'DED-' + Date.now(), empId: String(e.id), type: $('dType').value, amount: d,
+              month: $('dMonth').value || absDate.substring(0, 7), days: days > 0 ? days : '',
+              absDate: absDate, desc: $('dDesc').value.trim(), status: 'applied' };
+      col = 'payroll_deductions'; label = 'خصم (' + rec.type + ')';
+    }
+    saving = true; $('saveBtn').disabled = true; msg('جاري الحفظ...', '');
+    db.collection(col).doc(rec.id).set(rec, { merge: true }).then(function () {
+      msg('✔ تم حفظ ' + label + ' ' + money(rec.amount) + ' ريال لـ ' + e.name + ' في نظام الرواتب', 'ok');
+      recent.unshift({ col: col, id: rec.id, kind: tab, label: label, amount: rec.amount, name: e.name, date: rec.date || rec.absDate });
+      renderRecent();
+      // تفريغ المبلغ والسبب، ويبقى الفرع (عشان تسجّل اللي بعده بسرعة)
+      $('lAmount').value = ''; $('lReason').value = ''; $('dAmount').value = ''; $('dDays').value = ''; $('dDesc').value = '';
+      $('emp').value = ''; showEmpInfo(); updateSaveLabel(); $('emp').focus();
+    }).catch(function (err) {
+      msg('⚠️ ما انحفظ (تأكد من الإنترنت) — ' + (err && err.message || ''), 'err');
+    }).then(function () { saving = false; $('saveBtn').disabled = false; });
+  }
+
+  function renderRecent() {
+    if (!recent.length) { $('recent').innerHTML = '<div class="hint">لسا ما سجّلت شي.</div>'; return; }
+    $('recent').innerHTML = recent.map(function (r, i) {
+      return '<div class="item"><span class="tag ' + r.kind + '">' + (r.kind === 'loan' ? 'سلفة' : 'خصم') + '</span>' +
+        '<span class="d">' + esc(r.name) + ' — <b>' + money(r.amount) + '</b> ريال<br><small>' + esc(r.label) + ' • ' + esc(r.date) + '</small></span>' +
+        '<button type="button" data-i="' + i + '">تراجع</button></div>';
+    }).join('');
+  }
+  $('recent').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-i]'); if (!b) return;
+    var r = recent[+b.dataset.i];
+    if (!r || !confirm('حذف ' + r.label + ' ' + money(r.amount) + ' ريال لـ ' + r.name + ' من نظام الرواتب؟')) return;
+    b.disabled = true;
+    db.collection(r.col).doc(r.id).delete().then(function () {
+      recent.splice(+b.dataset.i, 1); renderRecent(); msg('تم الحذف ✓', 'ok');
+    }).catch(function (err) { b.disabled = false; msg('⚠️ ما انحذف — ' + (err && err.message || ''), 'err'); });
+  });
+
+  // ---------- التشغيل ----------
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.addEventListener('click', function () { setTab(b.dataset.t); }); });
+  $('dept').addEventListener('change', function () { fillEmps($('emp').value); updateSaveLabel(); });
+  $('emp').addEventListener('change', function () { showEmpInfo(); updateSaveLabel(); });
+  $('dDays').addEventListener('input', function () { calcDays(); updateSaveLabel(); });
+  ['lAmount', 'dAmount'].forEach(function (id) { $(id).addEventListener('input', updateSaveLabel); });
+  $('dDate').addEventListener('change', function () { if ($('dDate').value) $('dMonth').value = $('dDate').value.substring(0, 7); });
+  $('saveBtn').addEventListener('click', save);
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') { ev.preventDefault(); save(); }
+  });
+  $('lDate').value = $('dDate').value = todayLocal();
+  $('dMonth').value = todayLocal().substring(0, 7);
+
+  AllCore.guard('payroll').then(function (profile) {
+    db = AllCore.db;
+    $('who').textContent = profile.name || profile.username || '';
+    return db.collection('payroll_employees').get();
+  }).then(function (snap) {
+    snap.forEach(function (d) { var e = Object.assign({ id: d.id }, d.data()); if (isActive(e) && e.name) employees.push(e); });
+    fillDepts(); fillEmps();
+    $('loading').classList.add('hidden'); $('app').classList.remove('hidden');
+    updateSaveLabel();
+    if (!employees.length) msg('ما فيه موظفين نشطين في نظام الرواتب', 'err');
+  }).catch(function (err) {
+    $('loading').textContent = '⚠️ ما قدرت أحمّل الموظفين: ' + (err && err.message || '');
+  });
+})();
+</script>
+</body>
+</html>
