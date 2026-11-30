@@ -4873,12 +4873,38 @@ function dvSlipsHtml(rows, dDate) {
 function dvPrintSlips() {
   var rows = DV.rows.filter(function (r) { return r.include; });
   if (!rows.length) { toast('لا يوجد موظفون محددون للتسليم', 'warning'); return; }
-  dvPrintWin('قسائم رواتب ' + dvLabel(), dvSlipsHtml(rows, val('dvDate') || dvToday()), DV_SLIP_CSS);
+  dvPrintClassic(rows, val('dvDate') || dvToday());
 }
 function dvReprintDelivered() {
   var rows = DV.rows.filter(function (r) { return r.done && r.frozen && r.frozen.loans; }).map(function (r) { return Object.assign({}, r.frozen, { done: r.done }); });
   if (!rows.length) { toast('لا توجد قسائم محفوظة لهذا الشهر (التسليمات الجديدة فقط تُحفظ بتفاصيلها)', 'warning'); return; }
-  dvPrintWin('قسائم رواتب ' + dvLabel(), dvSlipsHtmlDelivered(rows), DV_SLIP_CSS);
+  dvPrintClassic(rows, rows[0].deliveryDate || '');
+}
+// نفس تنسيق القسائم السابق: 4 موظفين في الورقة (buildReceiptHTML + buildPayslipCSS)
+function dvPrintClassic(rows, dDate) {
+  var cur = dvCurrency(), company = DB.settings.company || 'نظام الرواتب', label = dvLabel();
+  var dEl = document.getElementById('payslipDeliveryDate'), keep = dEl ? dEl.value : '';
+  var CUT = '<div class="ps-cut"><span>&#9986;</span></div>', pages = [], page = [], used = 0;
+  // 4 قسائم في الورقة؛ القسيمة التي فيها تفصيل متأخرات أطول قليلاً فقد تنزل للورقة التالية
+  rows.forEach(function (r) {
+    var h = (r.prevBalance > 0 ? 80 : 63) + (page.length ? 8 : 0);
+    if (page.length && (page.length >= 4 || used + h > 281)) { pages.push(page); page = []; used = 0; h -= 8; }
+    page.push(r); used += h;
+  });
+  if (page.length) pages.push(page);
+  var html = pages.map(function (pg) {
+    return '<div class="ps-page">' + pg.map(function (r, idx) {
+      if (dEl) dEl.value = r.deliveryDate || dDate || '';
+      return buildReceiptHTML(r, label, cur, company) + (idx < pg.length - 1 ? CUT : '');
+    }).join('') + '</div>';
+  }).join('');
+  if (dEl) dEl.value = keep;
+  var win = window.open('', '_blank');
+  if (!win) { toast('افتح النوافذ المنبثقة في المتصفح', 'danger'); return; }
+  win.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>قسائم الرواتب</title><style>' + buildPayslipCSS() +
+    '.ps-receipt{height:auto;min-height:54mm}.ps-cut{height:8mm}</style></head><body>' + html + '</body></html>');
+  win.document.close();
+  win.onload = function () { win.print(); };
 }
 function dvSlipsHtmlDelivered(rows) {
   var pages = [];
