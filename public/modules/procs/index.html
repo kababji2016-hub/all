@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>متطلبات الإجراءات</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="/core/firebase-config.js"></script>
+<script src="/core/modules.js"></script>
+<script src="/core/core.js"></script>
+<link rel="stylesheet" href="/core/ui.css">
+<script src="/core/ui.js"></script>
+<!-- ============================================================
+     متطلبات الإجراءات — دفتر مستقل: كل إجراء (نقل كفالة، تجديد إقامة...) ومتطلباته وملاحظاته
+     المجموعة: procs_items  { name, category, items:[{t, done}], notes, order }
+     ============================================================ -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--ui-font);font-size:14px;font-weight:600;background:var(--ui-bg);color:var(--ui-text);direction:rtl}
+  button,input,select,textarea{font-family:inherit}
+  .hidden{display:none!important}
+  .sb{width:235px;min-height:100vh;background:var(--ui-primary);position:fixed;right:0;top:0;z-index:200;display:flex;flex-direction:column}
+  .sb-nav{padding-top:.4rem;display:flex;flex-direction:column;flex:1;overflow-y:auto}
+  .nav-link{display:flex;align-items:center;gap:.7rem;width:100%;padding:.62rem 1.4rem;border:0;background:none;color:var(--ui-sb-text);font-size:.86rem;font-weight:600;cursor:pointer;text-align:right}
+  .nav-link i{width:18px;text-align:center}
+  .nav-link:hover,.nav-link.active{background:var(--ui-sb-active);color:#fff}
+  .nav-count{margin-right:auto;font-size:.7rem;background:rgba(255,255,255,.12);border-radius:10px;padding:0 .45rem;line-height:1.6}
+  .main{margin-right:235px;padding:1.4rem}
+  .btn{display:inline-flex;align-items:center;gap:.45rem;padding:.5rem 1rem;border-radius:8px;border:1px solid transparent;font-size:.84rem;font-weight:700;cursor:pointer;white-space:nowrap}
+  .btn-primary{background:var(--ui-accent);color:#fff}.btn-primary:hover{background:#1565c0}
+  .btn-green{background:#16914f;color:#fff}.btn-green:hover{background:#107841}
+  .btn-light{background:var(--ui-surface2);border-color:var(--ui-border);color:var(--ui-text)}.btn-light:hover{background:#eef1f5}
+  .btn-sm{padding:.3rem .6rem;font-size:.76rem}
+  .layout{display:grid;grid-template-columns:300px 1fr;gap:1.2rem;align-items:start}
+  .layout .ui-card{margin-bottom:0}
+  .search{width:100%;padding:.5rem .7rem;border:1px solid var(--ui-border);border-radius:8px;font-size:.86rem;outline:none}
+  .search:focus{border-color:var(--ui-accent)}
+  .plist{max-height:calc(100vh - 230px);overflow-y:auto}
+  .pitem{display:flex;align-items:center;gap:.5rem;padding:.65rem 1rem;border-bottom:1px solid var(--ui-border);cursor:pointer}
+  .pitem:hover{background:#f6f8fb}
+  .pitem.active{background:#dbe9fa}
+  .pitem .nm{flex:1;min-width:0}
+  .pitem .cat{display:block;font-size:.7rem;color:var(--ui-text3);font-weight:600}
+  .pitem .cnt{font-size:.72rem;background:#eef2f8;border-radius:10px;padding:0 .5rem;color:var(--ui-text2)}
+  .pitem .cnt.ok{background:#d4edda;color:#155724}
+  .det-h{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem;flex-wrap:wrap;margin-bottom:.8rem}
+  .det-h h3{font-size:1.25rem;color:var(--ui-primary)}
+  .det-h .meta{font-size:.78rem;color:var(--ui-text3);margin-top:.2rem}
+  .det-acts{display:flex;gap:.35rem;flex-wrap:wrap}
+  .reqs{list-style:none;margin:.4rem 0 .8rem}
+  .req{display:flex;align-items:center;gap:.6rem;padding:.55rem .4rem;border-bottom:1px solid var(--ui-border);font-size:.95rem}
+  .req input[type=checkbox]{width:20px;height:20px;accent-color:#16914f;flex:none;cursor:pointer}
+  .req .n{color:var(--ui-text3);min-width:1.6rem;font-variant-numeric:tabular-nums}
+  .req .t{flex:1;min-width:0;word-break:break-word}
+  .req.done .t{color:#16914f}
+  .req .ra{display:flex;gap:.2rem;opacity:.35}
+  .req:hover .ra{opacity:1}
+  .icon-btn{width:28px;height:28px;border-radius:7px;border:1px solid var(--ui-border);background:#fff;color:var(--ui-text2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  .icon-btn:hover{background:var(--ui-surface2)}
+  .icon-btn.del:hover{color:#c62828;border-color:#f3b9b9}
+  .add-row{display:flex;gap:.5rem}
+  .add-row input{flex:1;padding:.6rem .8rem;border:1.5px solid var(--ui-border);border-radius:8px;font-size:.95rem;background:#fffcea;outline:none}
+  .add-row input:focus{border-color:var(--ui-accent)}
+  .add-row .btn-green{padding:.6rem 1.4rem;font-size:.95rem}
+  .notes-t{font-size:.84rem;color:var(--ui-primary);font-weight:800;margin:1.1rem 0 .4rem}
+  textarea.notes{width:100%;min-height:120px;padding:.6rem .8rem;border:1px solid var(--ui-border);border-radius:8px;font-size:.9rem;resize:vertical;outline:none;line-height:1.8}
+  textarea.notes:focus{border-color:var(--ui-accent)}
+  .saved{font-size:.72rem;color:var(--ui-text3);margin-top:.3rem;min-height:1em}
+  .empty{text-align:center;color:var(--ui-text3);padding:2.5rem 1rem}
+  .empty i{font-size:1.8rem;display:block;margin-bottom:.6rem;opacity:.5}
+  .toast{position:fixed;bottom:22px;left:22px;background:var(--ui-primary);color:#fff;padding:.7rem 1.1rem;border-radius:10px;font-size:.86rem;z-index:1000;opacity:0;transform:translateY(10px);transition:all .2s;pointer-events:none}
+  .toast.show{opacity:1;transform:none}.toast.err{background:#c62828}.toast.ok{background:#2e7d32}
+  #loading{padding:3rem;text-align:center;color:var(--ui-text3)}
+  #printArea{display:none}
+  @media print{
+    @page{size:A4;margin:14mm}
+    body{background:#fff}
+    .sb,.main,.toast{display:none!important}
+    #printArea{display:block;font-family:var(--ui-font);color:#000}
+    #printArea h2{font-size:20px;color:#0f2942;margin-bottom:4px}
+    #printArea .meta{font-size:11px;color:#666;margin-bottom:12px;border-bottom:1.5px solid #bfc7d2;padding-bottom:8px}
+    #printArea li{list-style:none;display:flex;gap:10px;align-items:flex-start;font-size:14px;padding:6px 0;border-bottom:1px solid #eee}
+    #printArea .box{width:14px;height:14px;border:1.5px solid #000;flex:none;margin-top:3px;text-align:center;font-size:11px;line-height:12px;color:#16914f}
+    #printArea h4{margin-top:16px;color:#0f2942;font-size:14px}
+    #printArea pre{white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.8}
+  }
+  @media(max-width:900px){ .layout{grid-template-columns:1fr} .plist{max-height:none} }
+  @media(max-width:860px){
+    .sb{position:static;width:auto;min-height:0}
+    .sb .ui-sb-brand,.sb .ui-sb-label,.sb .ui-sb-foot{display:none}
+    .sb-nav{flex-direction:row;overflow-x:auto;padding:0}
+    .nav-link{white-space:nowrap;width:auto;padding:.65rem .9rem}
+    .main{margin-right:0;padding:.8rem}
+  }
+</style>
+</head>
+<body>
+
+<aside class="sb" data-all-sidebar>
+  <div class="ui-sb-brand"><i class="fa-solid fa-list-check"></i><div><h5>متطلبات الإجراءات</h5><p>نقل كفالة، تجديد إقامة، ...</p></div></div>
+  <div class="ui-sb-label">التصنيفات</div>
+  <nav class="sb-nav" id="nav"></nav>
+  <div class="ui-sb-foot">
+    <button class="ui-sb-btn green" onclick="newProc()"><i class="fa-solid fa-plus"></i> إجراء جديد</button>
+    <button class="ui-sb-btn" onclick="document.getElementById('impFile').click()"><i class="fa-solid fa-file-import"></i> استيراد من البرنامج القديم</button>
+    <input type="file" id="impFile" class="hidden" accept=".json" onchange="importOld(this.files[0]); this.value=''">
+  </div>
+</aside>
+
+<main class="main">
+  <div id="loading">جاري التحميل...</div>
+  <div id="app" class="hidden">
+    <header class="ui-ph">
+      <div class="ui-ph-title"><i class="fa-solid fa-list-check"></i><div><h4>متطلبات الإجراءات</h4><div class="ui-ph-sub" id="phSub"></div></div></div>
+      <div class="ui-ph-actions"><button class="btn btn-green" onclick="newProc()"><i class="fa-solid fa-plus"></i> إجراء جديد</button></div>
+    </header>
+    <div class="layout">
+      <div class="ui-card">
+        <div class="ui-card-b" style="padding:.7rem"><input class="search" id="q" placeholder="بحث في الإجراءات والمتطلبات والملاحظات..." oninput="renderList()"></div>
+        <div class="plist" id="plist"></div>
+      </div>
+      <div class="ui-card"><div class="ui-card-b" id="detail"></div></div>
+    </div>
+  </div>
+</main>
+
+<div id="printArea"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+var MODULE_ID = 'procs', COL = 'procs_items';
+var db = AllCore.db, me = null, procs = [], curId = null, catFilter = null;
+var DEFAULT_CATS = ['عمالة', 'المؤسسة', 'البلدية', 'المركبات'];
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function who(){ return me ? (me.name || me.username || '') : ''; }
+function nowIso(){ return new Date().toISOString(); }
+function toast(msg, cls){ var t = $('toast'); t.textContent = msg; t.className = 'toast show ' + (cls || ''); clearTimeout(toast._t); toast._t = setTimeout(function(){ t.className = 'toast'; }, 2800); }
+function cur(){ return procs.filter(function(p){ return p.id === curId; })[0] || null; }
+function sorted(){ return procs.slice().sort(function(a, b){ return (a.order || 0) - (b.order || 0) || String(a.name).localeCompare(String(b.name), 'ar'); }); }
+function cats(){ var s = {}; procs.forEach(function(p){ if (p.category) s[p.category] = 1; }); return Object.keys(s).sort(function(a, b){ return a.localeCompare(b, 'ar'); }); }
+function save(id, data){ data.updatedAt = nowIso(); data.updatedBy = who(); return db.collection(COL).doc(id).update(data).catch(function(e){ toast('ما انحفظ (تأكد من الإنترنت): ' + e.message, 'err'); }); }
+
+function renderNav(){
+  var all = '<button class="nav-link' + (catFilter === null ? ' active' : '') + '" onclick="setCat(null)"><i class="fa-solid fa-layer-group"></i>كل التصنيفات<span class="nav-count">' + procs.length + '</span></button>';
+  var list = cats().map(function(c){
+    var n = procs.filter(function(p){ return p.category === c; }).length;
+    return '<button class="nav-link' + (catFilter === c ? ' active' : '') + '" onclick="setCat(' + esc(JSON.stringify(c)) + ')"><i class="fa-solid fa-tag"></i>' + esc(c) + '<span class="nav-count">' + n + '</span></button>';
+  }).join('');
+  var none = procs.filter(function(p){ return !p.category; }).length;
+  if (none) list += '<button class="nav-link' + (catFilter === '' ? ' active' : '') + '" onclick="setCat(\'\')"><i class="fa-regular fa-folder"></i>بدون تصنيف<span class="nav-count">' + none + '</span></button>';
+  $('nav').innerHTML = all + list;
+}
+function setCat(c){ catFilter = c; renderAll(); }
+
+function shown(){
+  var q = $('q').value.trim();
+  return sorted().filter(function(p){
+    if (catFilter !== null && (p.category || '') !== catFilter) return false;
+    if (!q) return true;
+    return (p.name || '').indexOf(q) >= 0 || (p.category || '').indexOf(q) >= 0 || (p.notes || '').indexOf(q) >= 0 ||
+           (p.items || []).some(function(i){ return (i.t || '').indexOf(q) >= 0; });
+  });
+}
+
+function renderList(){
+  var list = shown();
+  if (curId && !list.some(function(p){ return p.id === curId; })) curId = null;
+  if (!curId && list.length) curId = list[0].id;
+  $('plist').innerHTML = list.map(function(p){
+    var n = (p.items || []).length, d = (p.items || []).filter(function(i){ return i.done; }).length;
+    return '<div class="pitem' + (p.id === curId ? ' active' : '') + '" onclick="openProc(\'' + p.id + '\')"><div class="nm">' + esc(p.name) +
+           (p.category ? '<span class="cat">' + esc(p.category) + '</span>' : '') + '</div><span class="cnt' + (n && d === n ? ' ok' : '') + '">' + (d ? d + '/' : '') + n + '</span></div>';
+  }).join('') || '<div class="empty"><i class="fa-solid fa-magnifying-glass"></i>ما فيه نتائج</div>';
+  renderDetail();
+}
+
+function openProc(id){ flushNotes(); curId = id; renderList(); }
+
+var notesTimer = null, notesFor = null;
+function renderDetail(){
+  var p = cur();
+  if (!p) { $('detail').innerHTML = '<div class="empty"><i class="fa-solid fa-list-check"></i>' + (procs.length ? 'اختر إجراء من القائمة' : 'اضغط «إجراء جديد» للبداية') + '</div>'; return; }
+  var items = p.items || [], d = items.filter(function(i){ return i.done; }).length;
+  var keepFocus = document.activeElement && document.activeElement.id === 'addTxt';
+  var addVal = $('addTxt') && notesFor === p.id ? $('addTxt').value : '';
+  var notesActive = document.activeElement && document.activeElement.id === 'notes' && notesFor === p.id;
+  var h = '<div class="det-h"><div><h3>' + esc(p.name) + '</h3><div class="meta"><i class="fa-solid fa-tag"></i> ' + esc(p.category || 'بدون تصنيف') +
+          ' • عدد المتطلبات: ' + items.length + (items.length ? ' • الجاهز: ' + d + (d === items.length ? ' ✔ كلها جاهزة' : '') : '') + '</div></div>' +
+          '<div class="det-acts">' +
+          '<button class="btn btn-light btn-sm" onclick="renameProc()"><i class="fa-solid fa-pen"></i> تسمية</button>' +
+          '<button class="btn btn-light btn-sm" onclick="setCategory()"><i class="fa-solid fa-tag"></i> تصنيف</button>' +
+          '<button class="btn btn-light btn-sm" onclick="resetChecks()"><i class="fa-solid fa-rotate-left"></i> مسح العلامات</button>' +
+          '<button class="btn btn-light btn-sm" onclick="copyList()"><i class="fa-solid fa-copy"></i> نسخ القائمة</button>' +
+          '<button class="btn btn-light btn-sm" onclick="printProc()"><i class="fa-solid fa-print"></i> طباعة</button>' +
+          '<button class="btn btn-light btn-sm" onclick="deleteProc()" style="color:#c62828"><i class="fa-solid fa-trash"></i> حذف</button></div></div>';
+  h += '<ul class="reqs">' + (items.length ? items.map(function(it, i){
+    return '<li class="req' + (it.done ? ' done' : '') + '"><input type="checkbox"' + (it.done ? ' checked' : '') + ' onchange="toggleItem(' + i + ', this.checked)">' +
+           '<span class="n">' + (i + 1) + '-</span><span class="t">' + esc(it.t) + '</span><span class="ra">' +
+           '<button class="icon-btn" title="لأعلى" onclick="moveItem(' + i + ',-1)"><i class="fa-solid fa-arrow-up"></i></button>' +
+           '<button class="icon-btn" title="لأسفل" onclick="moveItem(' + i + ',1)"><i class="fa-solid fa-arrow-down"></i></button>' +
+           '<button class="icon-btn" title="تعديل" onclick="editItem(' + i + ')"><i class="fa-solid fa-pen"></i></button>' +
+           '<button class="icon-btn del" title="حذف" onclick="deleteItem(' + i + ')"><i class="fa-solid fa-trash"></i></button></span></li>';
+  }).join('') : '<li class="empty" style="padding:1.2rem">ما فيه متطلبات بعد — اكتب المتطلب تحت واضغط Enter</li>') + '</ul>';
+  h += '<div class="add-row"><input id="addTxt" placeholder="اكتب متطلب جديد واضغط Enter..." onkeydown="if(event.key===\'Enter\'){event.preventDefault();addItem();}"><button class="btn btn-green" onclick="addItem()">إضافة</button></div>';
+  h += '<div class="notes-t"><i class="fa-solid fa-note-sticky"></i> ملاحظات (الجهة، الرسوم، المدة، روابط، خطوات...)</div>';
+  h += '<textarea class="notes" id="notes" oninput="notesChanged()"></textarea><div class="saved" id="savedLbl"></div>';
+  // ما نعيد رسم الملاحظات وأنت تكتب فيها
+  var oldNotes = notesActive ? $('notes').value : null, sel = notesActive ? [$('notes').selectionStart, $('notes').selectionEnd] : null;
+  $('detail').innerHTML = h;
+  notesFor = p.id;
+  $('notes').value = oldNotes != null ? oldNotes : (p.notes || '');
+  if (notesActive) { $('notes').focus(); $('notes').setSelectionRange(sel[0], sel[1]); }
+  $('addTxt').value = addVal;
+  if (keepFocus) $('addTxt').focus();
+}
+
+function renderAll(){
+  renderNav();
+  $('phSub').textContent = procs.length + ' إجراء';
+  renderList();
+}
+
+// ---------- الإجراءات ----------
+function newProc(){
+  var n = prompt('اسم الإجراء (مثال: تجديد الإقامة، نقل الكفالة، إصدار تأشيرة):');
+  if (!n || !n.trim()) return;
+  n = n.trim();
+  var ex = procs.filter(function(p){ return p.name === n; })[0];
+  if (ex) { curId = ex.id; renderAll(); return; }
+  db.collection(COL).add({ name: n, category: catFilter || '', items: [], notes: '', order: procs.length + 1, createdAt: nowIso(), createdBy: who() })
+    .then(function(ref){ curId = ref.id; $('q').value = ''; setTimeout(function(){ var a = $('addTxt'); if (a) a.focus(); }, 300); })
+    .catch(function(e){ toast('ما انحفظ: ' + e.message, 'err'); });
+}
+function renameProc(){ var p = cur(); if (!p) return; var n = prompt('الاسم الجديد:', p.name); if (n && n.trim() && n.trim() !== p.name) save(p.id, { name: n.trim() }); }
+function setCategory(){
+  var p = cur(); if (!p) return;
+  var all = cats(); DEFAULT_CATS.forEach(function(c){ if (all.indexOf(c) < 0) all.push(c); });
+  var c = prompt('التصنيف (اكتب واحد من هذي أو تصنيف جديد، وفاضي = بدون تصنيف):\n' + all.join(' ، '), p.category || '');
+  if (c === null) return;
+  c = c.trim(); if (c === (p.category || '')) return;
+  if (catFilter !== null) catFilter = c;
+  save(p.id, { category: c });
+}
+function deleteProc(){
+  var p = cur(); if (!p) return;
+  if (!confirm('حذف الإجراء «' + p.name + '» وكل متطلباته (' + (p.items || []).length + ')؟')) return;
+  db.collection(COL).doc(p.id).delete().then(function(){ curId = null; toast('تم الحذف', 'ok'); }).catch(function(e){ toast('ما انحذف: ' + e.message, 'err'); });
+}
+
+// ---------- المتطلبات ----------
+function setItems(fn){ var p = cur(); if (!p) return; var items = (p.items || []).map(function(i){ return { t: i.t, done: !!i.done }; }); fn(items); p.items = items; renderList(); save(p.id, { items: items }); }
+function addItem(){ var t = $('addTxt').value.trim(); if (!t) return; setItems(function(a){ a.push({ t: t, done: false }); }); setTimeout(function(){ var a = $('addTxt'); if (a) { a.value = ''; a.focus(); } }, 0); }
+function toggleItem(i, v){ setItems(function(a){ a[i].done = v; }); }
+function editItem(i){ var p = cur(); var t = prompt('تعديل المتطلب:', p.items[i].t); if (t && t.trim()) setItems(function(a){ a[i].t = t.trim(); }); }
+function deleteItem(i){ var p = cur(); if (confirm('حذف «' + p.items[i].t + '»؟')) setItems(function(a){ a.splice(i, 1); }); }
+function moveItem(i, d){ var p = cur(), j = i + d; if (j < 0 || j >= p.items.length) return; setItems(function(a){ var t = a[i]; a[i] = a[j]; a[j] = t; }); }
+function resetChecks(){ var p = cur(); if (!p || !(p.items || []).some(function(i){ return i.done; })) return; if (confirm('إلغاء كل علامات ✔ عشان تبدأ معاملة جديدة؟')) setItems(function(a){ a.forEach(function(i){ i.done = false; }); }); }
+
+function notesChanged(){ $('savedLbl').textContent = '...'; clearTimeout(notesTimer); notesTimer = setTimeout(flushNotes, 800); }
+function flushNotes(){
+  clearTimeout(notesTimer);
+  var el = $('notes'); if (!el || !notesFor) return;
+  var p = procs.filter(function(x){ return x.id === notesFor; })[0];
+  if (!p || (p.notes || '') === el.value) return;
+  p.notes = el.value;
+  save(p.id, { notes: el.value }).then(function(){ var l = $('savedLbl'); if (l) l.textContent = 'انحفظت ✓'; });
+}
+
+function listText(p){
+  var s = '*متطلبات ' + p.name + '*\n' + (p.items || []).map(function(i, k){ return (k + 1) + '- ' + i.t; }).join('\n');
+  if ((p.notes || '').trim()) s += '\n\nملاحظات:\n' + p.notes.trim();
+  return s;
+}
+function copyList(){
+  var p = cur(); if (!p) return; flushNotes();
+  var txt = listText(p);
+  (navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function(){ toast('انسخت القائمة ✓ الصقها في الواتساب', 'ok'); }, function(){
+    var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('انسخت القائمة ✓', 'ok'); } catch (e) {} ta.remove();
+  });
+}
+function printProc(){
+  var p = cur(); if (!p) return; flushNotes();
+  $('printArea').innerHTML = '<h2>متطلبات ' + esc(p.name) + '</h2><div class="meta">' + (p.category ? 'التصنيف: ' + esc(p.category) + ' &nbsp;•&nbsp; ' : '') +
+    'عدد المتطلبات: ' + (p.items || []).length + ' &nbsp;•&nbsp; تاريخ الطباعة: ' + new Date().toLocaleDateString('en-GB') + '</div><ul>' +
+    (p.items || []).map(function(i, k){ return '<li><span class="box">' + (i.done ? '✔' : '') + '</span><span>' + (k + 1) + '- ' + esc(i.t) + '</span></li>'; }).join('') + '</ul>' +
+    ((p.notes || '').trim() ? '<h4>ملاحظات:</h4><pre>' + esc(p.notes.trim()) + '</pre>' : '');
+  window.print();
+}
+
+// ---------- استيراد من البرنامج القديم (Procedures.exe → procedures.json) ----------
+function importOld(file){
+  if (!file) return;
+  file.text().then(function(txt){
+    var old = JSON.parse(txt.replace(/^﻿/, ''));
+    if (!Array.isArray(old)) throw new Error('الملف مو بصيغة البرنامج القديم');
+    var fresh = old.filter(function(o){ return !procs.some(function(p){ return p.name === o.Name; }); });
+    var dupN = old.length - fresh.length;
+    if (!fresh.length) return toast('كل الإجراءات موجودة من قبل', 'ok');
+    if (!confirm('استيراد ' + fresh.length + ' إجراء' + (dupN ? ' (وتجاهل ' + dupN + ' موجود من قبل بنفس الاسم)' : '') + '؟')) return;
+    var b = db.batch();
+    fresh.forEach(function(o, k){
+      b.set(db.collection(COL).doc(), { name: o.Name, category: o.Category || '', notes: o.Notes || '', order: procs.length + k + 1,
+        items: (o.Items || []).map(function(i){ return { t: i.Text || '', done: !!i.Done }; }), createdAt: nowIso(), createdBy: who(), importedFrom: 'Procedures.exe' });
+    });
+    return b.commit().then(function(){ toast('تم استيراد ' + fresh.length + ' إجراء ✓', 'ok'); });
+  }).catch(function(e){ toast('ما قدرت أستورد: ' + (e.message || e), 'err'); });
+}
+
+window.addEventListener('beforeunload', flushNotes);
+AllCore.guard(MODULE_ID).then(function(profile){
+  me = profile;
+  db.collection(COL).onSnapshot(function(s){
+    procs = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); });
+    $('loading').classList.add('hidden'); $('app').classList.remove('hidden');
+    renderAll();
+  }, function(e){ $('loading').textContent = 'ما قدرت أحمّل الإجراءات: ' + e.message; });
+});
+</script>
+</body>
+</html>

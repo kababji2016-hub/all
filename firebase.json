@@ -12,7 +12,9 @@
       { "source": "/payroll", "destination": "/modules/payroll/index.html" },
       { "source": "/docs", "destination": "/modules/docs/index.html" },
       { "source": "/journal", "destination": "/modules/journal/index.html" },
-      { "source": "/maint", "destination": "/modules/maint/index.html" }
+      { "source": "/maint", "destination": "/modules/maint/index.html" },
+      { "source": "/meters", "destination": "/modules/meters/index.html" },
+      { "source": "/procs", "destination": "/modules/procs/index.html" }
     ],
     "headers": [
       { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },

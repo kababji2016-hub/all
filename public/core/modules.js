@@ -77,5 +77,37 @@ window.ALL_MODULES = [
     color: '#0ca678',
     path: '/modules/maint/index.html',
     branchRefs: [{ col: 'maint_records', field: 'branch' }, { col: 'maint_assets', field: 'branch' }]
+  },
+  {
+    id: 'meters',
+    title: 'عدادات الكهرباء',
+    description: 'قراءات العدادات الشهرية لكل محل، الاستهلاك والمبلغ والفرق عن الشهر السابق، مع صور العداد وتصدير Excel',
+    icon: 'fa-bolt',
+    color: '#f59f00',
+    path: '/modules/meters/index.html'
+  },
+  {
+    id: 'procs',
+    title: 'متطلبات الإجراءات',
+    description: 'متطلبات كل إجراء حكومي (نقل كفالة، تجديد إقامة، ...) مع الملاحظات والنسخ والطباعة',
+    icon: 'fa-list-check',
+    color: '#1971c2',
+    path: '/modules/procs/index.html'
+  },
+  {
+    id: 'hijri',
+    title: 'محوّل التاريخ',
+    description: 'تحويل التاريخ هجري (أم القرى) ↔ ميلادي لتواريخ الوثائق',
+    icon: 'fa-calendar-days',
+    color: '#5f3dc4',
+    path: '/date.html'
+  },
+  {
+    id: 'payquick',
+    title: 'تسجيل سلفة / خصم',
+    description: 'تسجيل سريع لسلفة عامل أو خصم إداري ينحفظ مباشرة في نظام الرواتب (يحتاج صلاحية الرواتب)',
+    icon: 'fa-money-bill-transfer',
+    color: '#2b8a3e',
+    path: '/payroll-quick.html'
   }
 ];

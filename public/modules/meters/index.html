@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>عدادات الكهرباء</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="/core/firebase-config.js"></script>
+<script src="/core/modules.js"></script>
+<script src="/core/core.js"></script>
+<link rel="stylesheet" href="/core/ui.css">
+<script src="/core/ui.js"></script>
+<!-- ============================================================
+     عدادات الكهرباء — قراءات شهرية لكل عداد (فرع/محل) مع صورة العداد
+     المجموعات: meters_meters / meters_readings / meters_photos (الصور مضغوطة داخل Firestore)
+     ============================================================ -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--ui-font);font-size:14px;font-weight:600;background:var(--ui-bg);color:var(--ui-text);direction:rtl}
+  button,input,select,textarea{font-family:inherit}
+  .hidden{display:none!important}
+  .sb{width:235px;min-height:100vh;background:var(--ui-primary);position:fixed;right:0;top:0;z-index:200;display:flex;flex-direction:column}
+  .sb-nav{padding-top:.4rem;display:flex;flex-direction:column;flex:1;overflow-y:auto}
+  .nav-link{display:flex;align-items:center;gap:.7rem;width:100%;padding:.62rem 1.4rem;border:0;background:none;color:var(--ui-sb-text);font-size:.86rem;font-weight:600;cursor:pointer;text-align:right}
+  .nav-link i{width:18px;text-align:center}
+  .nav-link:hover,.nav-link.active{background:var(--ui-sb-active);color:#fff}
+  .nav-count{margin-right:auto;font-size:.7rem;background:rgba(255,255,255,.12);border-radius:10px;padding:0 .45rem;line-height:1.6}
+  .main{margin-right:235px;padding:1.4rem}
+  .btn{display:inline-flex;align-items:center;gap:.45rem;padding:.5rem 1rem;border-radius:8px;border:1px solid transparent;font-size:.84rem;font-weight:700;cursor:pointer;white-space:nowrap}
+  .btn-primary{background:var(--ui-accent);color:#fff}.btn-primary:hover{background:#1565c0}
+  .btn-green{background:#16914f;color:#fff}.btn-green:hover{background:#107841}
+  .btn-light{background:var(--ui-surface2);border-color:var(--ui-border);color:var(--ui-text)}.btn-light:hover{background:#eef1f5}
+  .btn-danger{background:#fdecec;color:#c62828}.btn-danger:hover{background:#c62828;color:#fff}
+  .btn-sm{padding:.3rem .6rem;font-size:.76rem}
+  .btn:disabled{opacity:.55;cursor:default}
+  .layout{display:flex;gap:1.2rem;align-items:flex-start}
+  .layout .ui-card{margin-bottom:0}
+  .tbl-col{flex:1;min-width:0}
+  .side-col{flex:none}
+  .tbl-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse}
+  th{background:var(--ui-primary);color:#fff;font-size:.79rem;font-weight:700;text-align:center;padding:.6rem .5rem;white-space:nowrap}
+  td{font-size:.86rem;padding:.55rem .5rem;border-bottom:1px solid var(--ui-border);text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+  td.note{text-align:right;white-space:normal;font-weight:600;color:var(--ui-text2);max-width:220px}
+  tbody tr{cursor:pointer}
+  tbody tr:nth-child(even) td{background:#f6f8fb}
+  tbody tr:hover td{background:#eef4fc}
+  tbody tr.sel td{background:#dbe9fa}
+  td.b{font-weight:800}
+  td.amt{color:#16914f;font-weight:800}
+  .up{color:#c62828;font-weight:800}.down{color:#16914f;font-weight:800}.flat{color:var(--ui-primary)}
+  .acts{display:flex;gap:.3rem;justify-content:center}
+  .icon-btn{width:28px;height:28px;border-radius:7px;border:1px solid var(--ui-border);background:#fff;color:var(--ui-text2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  .icon-btn:hover{background:var(--ui-surface2)}
+  .icon-btn.del:hover{color:#c62828;border-color:#f3b9b9}
+  .empty{text-align:center;color:var(--ui-text3);padding:2.2rem 1rem;white-space:normal}
+  .empty i{font-size:1.6rem;display:block;margin-bottom:.5rem;opacity:.5}
+  .cmp{font-size:.84rem;line-height:1.9}
+  .cmp .muted{color:var(--ui-text3)}
+  .cmp .diff{font-size:.95rem;margin-top:.3rem}
+  .cmp .total{color:var(--ui-text3);font-size:.78rem;margin-top:.4rem}
+  .ph-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin:1rem 0 .5rem;flex-wrap:wrap}
+  .ph-head .t{color:var(--ui-primary);font-weight:800;font-size:.86rem}
+  .ph-head input{width:64px;padding:.25rem .4rem;border:1px solid var(--ui-border);border-radius:6px;text-align:center;font-weight:700;direction:ltr}
+  .ph-row{display:flex;gap:.6rem;flex-wrap:wrap}
+  .hint{font-size:.72rem;color:var(--ui-text3);margin-top:.4rem}
+  /* ── عارض الصورة القابل للتكبير ── */
+  .zm{position:relative;overflow:hidden;background:#e8ecf2;border-radius:8px;direction:ltr;touch-action:none;cursor:grab;user-select:none;flex:none}
+  .zm.drag{cursor:grabbing}
+  .zm img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;display:block;pointer-events:none}
+  .zm-cap{position:absolute;top:0;left:0;right:0;background:rgba(15,41,66,.78);color:#fff;font-size:.74rem;font-weight:700;padding:.28rem .5rem;text-align:center;direction:rtl;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .zm-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#8a97b0;font-size:.8rem;padding:1rem;direction:rtl;white-space:pre-line}
+  .zm-pct{position:absolute;bottom:6px;left:6px;background:rgba(0,0,0,.55);color:#fff;font-size:.68rem;padding:.1rem .4rem;border-radius:5px}
+  /* ── النوافذ ── */
+  .modal{position:fixed;inset:0;background:rgba(10,20,40,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 14px;z-index:900;overflow-y:auto}
+  .modal-box{background:#fff;border-radius:14px;width:100%;max-width:1060px;box-shadow:0 30px 80px rgba(0,0,0,.3);overflow:hidden}
+  .modal-box.sm{max-width:480px}
+  .modal-h{background:var(--ui-primary);color:#fff;padding:.85rem 1.2rem;display:flex;align-items:center;justify-content:space-between;font-weight:700}
+  .modal-h button{border:0;background:rgba(255,255,255,.12);color:#fff;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:1rem}
+  .modal-b{padding:1.1rem 1.2rem}
+  .modal-f{padding:.85rem 1.2rem;border-top:1px solid var(--ui-border);display:flex;gap:.5rem;align-items:center;background:var(--ui-surface2)}
+  .rd{display:flex;gap:1.2rem;align-items:flex-start;flex-wrap:wrap}
+  .rd-fields{width:300px;flex:none}
+  .f{margin-bottom:.7rem}
+  .f label{display:block;font-size:.76rem;color:var(--ui-text2);margin-bottom:.3rem;font-weight:700}
+  .f input,.f textarea,.f select{width:100%;padding:.5rem .7rem;border:1px solid var(--ui-border);border-radius:8px;background:#fff;font-size:.9rem;outline:none;color:var(--ui-text)}
+  .f input.num{direction:ltr;text-align:center;font-size:1.05rem;font-weight:800}
+  .f input:focus,.f textarea:focus{border-color:var(--ui-accent);box-shadow:0 0 0 3px rgba(30,136,229,.1)}
+  .f textarea{min-height:70px;resize:vertical}
+  .live{font-size:.95rem;line-height:2}
+  .live .use{color:var(--ui-primary);font-weight:800}
+  .live .amt{color:#16914f;font-weight:800;font-size:1.1rem}
+  .warn{color:#c62828;font-size:.78rem}
+  .slot .t{font-size:.8rem;font-weight:800;color:var(--ui-primary);margin-bottom:.35rem}
+  .slot .bts{display:flex;gap:.3rem;margin-top:.4rem}
+  .slot .bts .btn{flex:1;justify-content:center;padding:.4rem .3rem}
+  .cmpbox{background:#fff;border-radius:14px;width:100%;max-width:1400px;height:92vh;display:flex;flex-direction:column;overflow:hidden}
+  .cmp-bar{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;padding:.6rem 1rem;border-bottom:1px solid var(--ui-border)}
+  .cmp-grid{flex:1;display:flex;gap:.6rem;padding:.6rem;min-height:0}
+  .cmp-grid .zm{flex:1;height:100%}
+  .toast{position:fixed;bottom:22px;left:22px;background:var(--ui-primary);color:#fff;padding:.7rem 1.1rem;border-radius:10px;font-size:.86rem;z-index:1000;opacity:0;transform:translateY(10px);transition:all .2s;pointer-events:none;max-width:80vw}
+  .toast.show{opacity:1;transform:none}.toast.err{background:#c62828}.toast.ok{background:#2e7d32}
+  #loading{padding:3rem;text-align:center;color:var(--ui-text3)}
+  @media(max-width:1100px){ .layout{flex-direction:column} .side-col{width:100%} }
+  @media(max-width:860px){
+    .sb{position:static;width:auto;min-height:0}
+    .sb .ui-sb-brand,.sb .ui-sb-foot{display:none}
+    .sb-nav{flex-direction:row;overflow-x:auto;padding:0}
+    .nav-link{white-space:nowrap;width:auto;padding:.65rem .9rem}
+    .main{margin-right:0;padding:.8rem}
+    .rd-fields{width:100%}
+    .cmp-grid{flex-direction:column}
+  }
+</style>
+</head>
+<body>
+
+<aside class="sb" data-all-sidebar>
+  <div class="ui-sb-brand"><i class="fa-solid fa-bolt"></i><div><h5>عدادات الكهرباء</h5><p>القراءات الشهرية والمقارنة</p></div></div>
+  <div class="ui-sb-label">العدادات</div>
+  <nav class="sb-nav" id="nav"></nav>
+  <div class="ui-sb-foot">
+    <button class="ui-sb-btn green" onclick="newMeter()"><i class="fa-solid fa-plus"></i> عداد جديد</button>
+  </div>
+</aside>
+
+<main class="main">
+  <div id="loading">جاري التحميل...</div>
+  <div id="app" class="hidden">
+    <header class="ui-ph">
+      <div class="ui-ph-title"><i class="fa-solid fa-bolt"></i><div><h4 id="phTitle">—</h4><div class="ui-ph-sub" id="phSub"></div></div></div>
+      <div class="ui-ph-actions">
+        <button class="btn btn-green" onclick="openReading()"><i class="fa-solid fa-plus"></i> قراءة جديدة</button>
+        <button class="btn btn-light" onclick="exportExcel()"><i class="fa-solid fa-file-excel"></i> تصدير Excel</button>
+        <div class="ui-dd right">
+          <button class="ui-dd-btn" data-dd><i class="fa-solid fa-ellipsis"></i> المزيد <i class="fa-solid fa-chevron-down"></i></button>
+          <div class="ui-dd-menu">
+            <button onclick="renameMeter()"><i class="fa-solid fa-pen"></i> تسمية العداد</button>
+            <button onclick="deleteMeter()"><i class="fa-solid fa-trash"></i> حذف العداد</button>
+            <div class="ui-dd-sep"></div>
+            <button onclick="document.getElementById('impFile').click()"><i class="fa-solid fa-file-import"></i> استيراد من البرنامج القديم</button>
+          </div>
+        </div>
+        <input type="file" id="impFile" class="hidden" multiple accept=".json,image/*" onchange="importOld(this.files); this.value=''">
+      </div>
+    </header>
+
+    <div class="layout">
+      <div class="tbl-col ui-card">
+        <div class="ui-card-h"><span><i class="fa-solid fa-table"></i> سجل القراءات</span><span id="count" style="font-weight:600;opacity:.8"></span></div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>م</th><th>الشهر</th><th>السابقة</th><th>الحالية</th><th>الاستهلاك</th><th>السعر</th><th>المبلغ</th><th title="الفرق في الاستهلاك عن الشهر السابق">فرق الكيلو</th><th title="الفرق في المبلغ عن الشهر السابق">فرق المبلغ</th><th>ملاحظات</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+      </div>
+
+      <div class="side-col ui-card">
+        <div class="ui-card-h"><span><i class="fa-solid fa-chart-column"></i> مقارنة آخر شهرين</span></div>
+        <div class="ui-card-b">
+          <div class="cmp" id="cmp"></div>
+          <div class="ph-head">
+            <span class="t" id="phLbl"><i class="fa-solid fa-camera"></i> صور العداد</span>
+            <span style="font-size:.78rem">مقاس الصورة: <input id="cmSize" type="number" min="3" max="20" step="0.5" onchange="setPhotoCm(this.value)"> سم</span>
+          </div>
+          <div class="ph-row">
+            <div id="zPrev"></div>
+            <div id="zCur"></div>
+          </div>
+          <div class="hint">عجلة الماوس أو إصبعين تكبّر • اسحب تحرّك • دبل كلك للمقارنة الكاملة</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- نافذة إضافة / تعديل قراءة -->
+<div class="modal hidden" id="rdModal">
+  <div class="modal-box">
+    <div class="modal-h"><span id="rdTitle">قراءة جديدة</span><button onclick="closeModal('rdModal')"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-b">
+      <div class="rd">
+        <div class="rd-fields">
+          <div class="f"><label>الشهر</label><input id="rMonth" type="month"></div>
+          <div class="f"><label>القراءة السابقة</label><input id="rPrev" class="num" inputmode="decimal" autocomplete="off"></div>
+          <div class="f"><label>القراءة الحالية <span style="color:#c62828">*</span></label><input id="rCur" class="num" inputmode="decimal" autocomplete="off"></div>
+          <div class="f"><label>سعر الكيلو (ريال)</label><input id="rPrice" class="num" inputmode="decimal" autocomplete="off"></div>
+          <div class="live"><div>الاستهلاك: <span class="use" id="lUse">—</span></div><div>المبلغ المطلوب: <span class="amt" id="lAmt">—</span></div><div class="warn" id="lWarn"></div></div>
+          <div class="f" style="margin-top:.6rem"><label>ملاحظات</label><textarea id="rNotes"></textarea></div>
+        </div>
+        <div class="slot">
+          <div class="t"><i class="fa-solid fa-camera"></i> صورة القراءة السابقة</div>
+          <div id="sPrevBox"></div>
+          <div class="bts">
+            <button class="btn btn-light" onclick="pickPhoto('prev')"><i class="fa-solid fa-image"></i> إرفاق</button>
+            <button class="btn btn-light" onclick="pasteHint()"><i class="fa-solid fa-paste"></i> لصق</button>
+            <button class="btn btn-light" onclick="removeSlot('prev')"><i class="fa-solid fa-xmark"></i> إزالة</button>
+          </div>
+        </div>
+        <div class="slot">
+          <div class="t"><i class="fa-solid fa-camera"></i> صورة القراءة الحالية</div>
+          <div id="sCurBox"></div>
+          <div class="bts">
+            <button class="btn btn-light" onclick="pickPhoto('cur')"><i class="fa-solid fa-image"></i> إرفاق</button>
+            <button class="btn btn-light" onclick="pasteHint()"><i class="fa-solid fa-paste"></i> لصق</button>
+            <button class="btn btn-light" onclick="removeSlot('cur')"><i class="fa-solid fa-xmark"></i> إزالة</button>
+          </div>
+        </div>
+      </div>
+      <div class="hint">على الجوال «إرفاق» يفتح الكاميرا مباشرة • على الكمبيوتر انسخ الصورة (من الواتساب مثلاً) واضغط Ctrl+V هنا تنحط في صورة القراءة الحالية</div>
+      <input type="file" id="photoFile" class="hidden" accept="image/*" onchange="photoChosen(this.files[0]); this.value=''">
+    </div>
+    <div class="modal-f">
+      <button class="btn btn-green" id="rdSave" onclick="saveReading()"><i class="fa-solid fa-floppy-disk"></i> حفظ</button>
+      <button class="btn btn-light" onclick="closeModal('rdModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- مقارنة الصورتين بالحجم الكامل -->
+<div class="modal hidden" id="cmpModal" style="padding:2vh 10px">
+  <div class="cmpbox">
+    <div class="cmp-bar">
+      <button class="btn btn-light btn-sm" onclick="cmpZoom(1.25)"><i class="fa-solid fa-magnifying-glass-plus"></i> تكبير</button>
+      <button class="btn btn-light btn-sm" onclick="cmpZoom(0.8)"><i class="fa-solid fa-magnifying-glass-minus"></i> تصغير</button>
+      <button class="btn btn-light btn-sm" onclick="cmpA.fitNow(); cmpB.fitNow()"><i class="fa-solid fa-expand"></i> الحجم الكامل</button>
+      <label style="font-size:.82rem;display:flex;gap:.3rem;align-items:center"><input type="checkbox" id="cmpSync" checked> تكبير وتحريك الصورتين مع بعض</label>
+      <span style="flex:1"></span>
+      <button class="btn btn-light btn-sm" onclick="closeModal('cmpModal')"><i class="fa-solid fa-xmark"></i> إغلاق</button>
+    </div>
+    <div class="cmp-grid"><div id="cA"></div><div id="cB"></div></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+var MODULE_ID = 'meters';
+var db = AllCore.db, me = null;
+var C_METERS = 'meters_meters', C_READ = 'meters_readings', C_PHOTO = 'meters_photos';
+var meters = [], readings = [], curMeterId = null, selId = null;
+var photoCache = {};       // photoId -> dataURL
+var MAX_PHOTO = 850 * 1024;
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function who(){ return me ? (me.name || me.username || '') : ''; }
+function nowIso(){ return new Date().toISOString(); }
+function N(v, dec){ return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: dec || 0, maximumFractionDigits: dec == null ? 2 : dec }); }
+function N0(v){ return Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+function monthLbl(ym){ var p = String(ym || '').split('-'); return p.length === 2 ? p[1] + '/' + p[0] : (ym || ''); }
+function num(s){
+  s = String(s == null ? '' : s).replace(/[٠-٩]/g, function(c){ return c.charCodeAt(0) - 0x660; })
+       .replace(/[۰-۹]/g, function(c){ return c.charCodeAt(0) - 0x6F0; }).replace(/[٫,]/g, '.').replace(/[^\d.\-]/g, '');
+  if (s === '' || s === '.' || s === '-') return NaN;
+  var v = parseFloat(s); return isFinite(v) ? v : NaN;
+}
+function r2(v){ return Math.round(v * 100) / 100; }
+function usage(r){ return r2((+r.cur || 0) - (+r.prev || 0)); }
+function amount(r){ return r2(usage(r) * (+r.price || 0)); }
+function toast(msg, cls){ var t = $('toast'); t.textContent = msg; t.className = 'toast show ' + (cls || ''); clearTimeout(toast._t); toast._t = setTimeout(function(){ t.className = 'toast'; }, 3200); }
+function openModal(id){ $(id).classList.remove('hidden'); }
+function closeModal(id){ $(id).classList.add('hidden'); }
+function diffHtml(d, dec){
+  if (Math.abs(d) < 0.005) return '<span class="flat">＝ 0</span>';
+  return d > 0 ? '<span class="up">▲ ' + N(Math.abs(d), dec) + '</span>' : '<span class="down">▼ ' + N(Math.abs(d), dec) + '</span>';
+}
+
+// ============================================================
+//  عارض صورة: عجلة الماوس / إصبعين = تكبير ، سحب = تحريك
+// ============================================================
+function Zoomer(host, emptyText){
+  var self = this;
+  self.el = host; host.classList.add('zm');
+  host.innerHTML = '<img alt=""><div class="zm-empty"></div><div class="zm-cap"></div><div class="zm-pct hidden"></div>';
+  self.img = host.querySelector('img'); self.cap = host.querySelector('.zm-cap'); self.emp = host.querySelector('.zm-empty'); self.pct = host.querySelector('.zm-pct');
+  self.emptyText = emptyText || 'بدون صورة';
+  self.z = 1; self.fit = 1; self.x = 0; self.y = 0; self.fitMode = true; self.onview = null; self.ptrs = {}; self.pinch = null; self.drag = null;
+  self.img.onload = function(){ self.fitNow(); };
+  host.addEventListener('wheel', function(e){
+    if (!self.has()) return; e.preventDefault();
+    var r = host.getBoundingClientRect(); self.zoomAt(e.deltaY < 0 ? 1.25 : 0.8, e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  host.addEventListener('pointerdown', function(e){
+    if (!self.has()) return; host.setPointerCapture(e.pointerId);
+    self.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(self.ptrs);
+    if (ids.length === 1) { self.drag = { sx: e.clientX, sy: e.clientY, ox: self.x, oy: self.y }; host.classList.add('drag'); }
+    else if (ids.length === 2) { var a = self.ptrs[ids[0]], b = self.ptrs[ids[1]]; self.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) }; self.drag = null; }
+  });
+  host.addEventListener('pointermove', function(e){
+    if (!self.ptrs[e.pointerId]) return;
+    self.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(self.ptrs);
+    if (ids.length === 2 && self.pinch) {
+      var a = self.ptrs[ids[0]], b = self.ptrs[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y), r = host.getBoundingClientRect();
+      if (self.pinch.d > 0) self.zoomAt(d / self.pinch.d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+      self.pinch.d = d;
+    } else if (self.drag) {
+      self.x = self.drag.ox + e.clientX - self.drag.sx; self.y = self.drag.oy + e.clientY - self.drag.sy; self.fitMode = false; self.apply(true);
+    }
+  });
+  function up(e){ delete self.ptrs[e.pointerId]; if (Object.keys(self.ptrs).length < 2) self.pinch = null; if (!Object.keys(self.ptrs).length) { self.drag = null; host.classList.remove('drag'); } }
+  host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
+  if (window.ResizeObserver) new ResizeObserver(function(){ if (self.fitMode) self.fitNow(true); else self.apply(); }).observe(host);
+  self.set(null, '');
+}
+Zoomer.prototype.has = function(){ return !!this.img.getAttribute('src') && this.img.naturalWidth > 0; };
+Zoomer.prototype.set = function(src, caption, emptyText){
+  this.cap.textContent = caption || ''; this.cap.classList.toggle('hidden', !caption);
+  if (emptyText) this.emptyText = emptyText;
+  if (src) { this.img.style.display = ''; this.emp.textContent = ''; if (this.img.getAttribute('src') !== src) this.img.src = src; else this.fitNow(); }
+  else { this.img.removeAttribute('src'); this.img.style.display = 'none'; this.emp.textContent = this.emptyText; this.pct.classList.add('hidden'); }
+};
+Zoomer.prototype.fitNow = function(silent){
+  if (!this.has()) return;
+  var W = this.el.clientWidth, H = this.el.clientHeight, iw = this.img.naturalWidth, ih = this.img.naturalHeight;
+  this.img.style.width = iw + 'px'; this.img.style.height = ih + 'px';
+  this.fit = Math.min(W / iw, H / ih) || 1; this.z = this.fit;
+  this.x = (W - iw * this.z) / 2; this.y = (H - ih * this.z) / 2; this.fitMode = true;
+  this.apply(!silent);
+};
+Zoomer.prototype.zoomAt = function(f, px, py){
+  if (!this.has()) return;
+  var nz = Math.max(this.fit * 0.5, Math.min(this.fit * 30, this.z * f));
+  this.x = px - (px - this.x) * nz / this.z; this.y = py - (py - this.y) * nz / this.z; this.z = nz; this.fitMode = false;
+  this.apply(true);
+};
+Zoomer.prototype.zoomBy = function(f){ this.zoomAt(f, this.el.clientWidth / 2, this.el.clientHeight / 2); };
+Zoomer.prototype.apply = function(emit){
+  this.img.style.transform = 'translate(' + this.x + 'px,' + this.y + 'px) scale(' + this.z + ')';
+  this.pct.textContent = Math.round(this.z / this.fit * 100) + '%'; this.pct.classList.toggle('hidden', this.fitMode || !this.has());
+  if (emit && this.onview) this.onview(this);
+};
+Zoomer.prototype.getView = function(){
+  if (!this.has()) return null;
+  var W = this.el.clientWidth, H = this.el.clientHeight, iw = this.img.naturalWidth, ih = this.img.naturalHeight;
+  return { r: this.z / this.fit, cx: (W / 2 - this.x) / (iw * this.z), cy: (H / 2 - this.y) / (ih * this.z), fit: this.fitMode };
+};
+Zoomer.prototype.setView = function(v){
+  if (!v || !this.has()) return;
+  if (v.fit) { this.fitNow(true); return; }
+  var W = this.el.clientWidth, H = this.el.clientHeight, iw = this.img.naturalWidth, ih = this.img.naturalHeight;
+  this.fit = Math.min(W / iw, H / ih) || 1; this.z = this.fit * v.r;
+  this.x = W / 2 - v.cx * iw * this.z; this.y = H / 2 - v.cy * ih * this.z; this.fitMode = false; this.apply(false);
+};
+
+var zPrev, zCur, sPrev, sCur, cmpA, cmpB;
+
+// ============================================================
+//  مقاس الصورة بالسنتيمتر (ينحفظ على هذا الجهاز)
+// ============================================================
+function photoCm(){ var v = 10; try { v = parseFloat(localStorage.getItem('meters.photoCm')) || 10; } catch (e) {} return Math.max(3, Math.min(20, v)); }
+function setPhotoCm(v){
+  v = Math.max(3, Math.min(20, parseFloat(v) || 10));
+  try { localStorage.setItem('meters.photoCm', String(v)); } catch (e) {}
+  applyPhotoCm();
+}
+function applyPhotoCm(){
+  var cm = photoCm(); $('cmSize').value = cm;
+  [$('zPrev'), $('zCur'), $('sPrevBox'), $('sCurBox')].forEach(function(el){ el.style.width = cm + 'cm'; el.style.height = cm + 'cm'; el.style.maxWidth = 'calc(100vw - 60px)'; });
+}
+
+// ============================================================
+//  البيانات
+// ============================================================
+function meterReadings(id){ return readings.filter(function(r){ return r.meterId === id; }); }
+function chrono(id){ return meterReadings(id).sort(function(a, b){ return a.month < b.month ? -1 : a.month > b.month ? 1 : (a.createdAt < b.createdAt ? -1 : 1); }); }
+function newest(id){ return chrono(id).reverse(); }
+function prevOf(r){ var c = chrono(r.meterId), i = c.indexOf(r); return i > 0 ? c[i - 1] : null; }
+function curMeter(){ return meters.filter(function(m){ return m.id === curMeterId; })[0] || null; }
+
+function loadPhoto(id){
+  if (!id) return Promise.resolve(null);
+  if (photoCache[id]) return Promise.resolve(photoCache[id]);
+  return db.collection(C_PHOTO).doc(id).get().then(function(d){ var v = d.exists ? d.data().data : null; if (v) photoCache[id] = v; return v; }).catch(function(){ return null; });
+}
+function prevPhotoId(r){ if (!r) return null; if (r.prevPhotoId) return r.prevPhotoId; var p = prevOf(r); return p ? p.photoId || null : null; }
+
+// ============================================================
+//  العرض
+// ============================================================
+function renderNav(){
+  var sorted = meters.slice().sort(function(a, b){ return (a.order || 0) - (b.order || 0) || String(a.name).localeCompare(String(b.name), 'ar'); });
+  $('nav').innerHTML = sorted.map(function(m){
+    return '<button class="nav-link' + (m.id === curMeterId ? ' active' : '') + '" onclick="selectMeter(\'' + m.id + '\')"><i class="fa-solid fa-bolt"></i>' + esc(m.name) +
+           '<span class="nav-count">' + meterReadings(m.id).length + '</span></button>';
+  }).join('') || '<div style="color:rgba(255,255,255,.5);padding:.8rem 1.4rem;font-size:.8rem">ما فيه عدادات</div>';
+}
+
+function selectMeter(id){ curMeterId = id; selId = null; try { localStorage.setItem('meters.cur', id); } catch (e) {} renderAll(); }
+
+function renderAll(){
+  renderNav();
+  var m = curMeter();
+  $('phTitle').textContent = m ? m.name : 'لا يوجد عداد';
+  var list = m ? newest(m.id) : [];
+  $('phSub').textContent = m ? (list.length + ' قراءة') : 'أضف عداد من «عداد جديد»';
+  $('count').textContent = list.length ? list.length + ' قراءة' : '';
+  var ch = m ? chrono(m.id) : [];
+  if (!list.length) {
+    $('rows').innerHTML = '<tr><td colspan="11" class="empty"><i class="fa-solid fa-bolt"></i>' + (m ? 'ما فيه قراءات بعد — اضغط «قراءة جديدة»' : 'أضف عداد أولاً') + '</td></tr>';
+  } else {
+    $('rows').innerHTML = list.map(function(r){
+      var p = prevOf(r), u = usage(r), a = amount(r);
+      return '<tr data-id="' + r.id + '" class="' + (r.id === selId ? 'sel' : '') + '" onclick="selectRow(\'' + r.id + '\')" ondblclick="openReading(\'' + r.id + '\')">' +
+        '<td>' + (ch.indexOf(r) + 1) + '</td><td>' + monthLbl(r.month) + '</td><td>' + N0(r.prev) + '</td><td>' + N0(r.cur) + '</td>' +
+        '<td class="b"' + (u < 0 ? ' style="color:#c62828"' : '') + '>' + N0(u) + '</td><td>' + N0(r.price) + '</td><td class="amt">' + N(a, 2) + '</td>' +
+        '<td>' + (p ? diffHtml(u - usage(p), 0) : '—') + '</td><td>' + (p ? diffHtml(a - amount(p), 2) : '—') + '</td>' +
+        '<td class="note">' + esc(r.notes || '') + '</td>' +
+        '<td><div class="acts"><button class="icon-btn" title="تعديل" onclick="event.stopPropagation();openReading(\'' + r.id + '\')"><i class="fa-solid fa-pen"></i></button>' +
+        '<button class="icon-btn del" title="حذف" onclick="event.stopPropagation();deleteReading(\'' + r.id + '\')"><i class="fa-solid fa-trash"></i></button></div></td></tr>';
+    }).join('');
+  }
+  if (!selId && list.length) selId = list[0].id;
+  if (selId && !list.some(function(r){ return r.id === selId; })) selId = list.length ? list[0].id : null;
+  markSel(); renderCompare(list); renderPhotos();
+}
+
+function selectRow(id){ selId = id; markSel(); renderPhotos(); }
+function markSel(){ Array.prototype.forEach.call(document.querySelectorAll('#rows tr[data-id]'), function(tr){ tr.classList.toggle('sel', tr.dataset.id === selId); }); }
+
+function renderCompare(list){
+  if (!list.length) { $('cmp').innerHTML = '<span class="muted">ما فيه قراءات بعد.</span>'; return; }
+  var a = list[0], b = list[1], h = '<div>آخر شهر: <b>' + monthLbl(a.month) + '</b> — ' + N0(usage(a)) + ' كيلوواط • ' + N(amount(a), 2) + ' ريال</div>';
+  if (b) {
+    var du = usage(a) - usage(b), dm = amount(a) - amount(b), pct = usage(b) ? ' (' + (du >= 0 ? '+' : '') + (du / usage(b) * 100).toFixed(1) + '%)' : '';
+    h += '<div class="muted">الشهر اللي قبله: ' + monthLbl(b.month) + ' — ' + N0(usage(b)) + ' كيلوواط • ' + N(amount(b), 2) + ' ريال</div>';
+    h += '<div class="diff">' + (Math.abs(du) < 0.005 ? '<span class="flat">＝ نفس الاستهلاك</span>' :
+         (du > 0 ? '<span class="up">▲ زاد ' : '<span class="down">▼ نقص ') + N0(Math.abs(du)) + ' كيلوواط' + pct + ' • ' + N(Math.abs(dm), 2) + ' ريال</span>') + '</div>';
+  }
+  var y = String(new Date().getFullYear()), ys = list.filter(function(r){ return String(r.month).indexOf(y) === 0; });
+  if (ys.length) h += '<div class="total">مجموع ' + y + ': ' + N0(ys.reduce(function(s, r){ return s + usage(r); }, 0)) + ' كيلوواط • ' + N(ys.reduce(function(s, r){ return s + amount(r); }, 0), 2) + ' ريال</div>';
+  $('cmp').innerHTML = h;
+}
+
+var photoReq = 0;
+function renderPhotos(){
+  var r = readings.filter(function(x){ return x.id === selId; })[0];
+  if (!r) { zPrev.set(null, ''); zCur.set(null, ''); $('phLbl').innerHTML = '<i class="fa-solid fa-camera"></i> صور العداد'; return; }
+  $('phLbl').innerHTML = '<i class="fa-solid fa-camera"></i> صور عداد ' + monthLbl(r.month);
+  var p = prevOf(r), req = ++photoReq;
+  var capP = 'السابقة: ' + N0(r.prev) + ' — ' + (p ? monthLbl(p.month) : ''), capC = 'الحالية: ' + N0(r.cur) + ' — ' + monthLbl(r.month);
+  zPrev.set(null, capP, 'جاري التحميل...'); zCur.set(null, capC, 'جاري التحميل...');
+  Promise.all([loadPhoto(prevPhotoId(r)), loadPhoto(r.photoId)]).then(function(res){
+    if (req !== photoReq) return;
+    zPrev.set(res[0], capP, 'ما فيه صورة للقراءة السابقة'); zCur.set(res[1], capC, 'ما فيه صورة للقراءة الحالية');
+  });
+}
+
+function openCompare(){
+  var r = readings.filter(function(x){ return x.id === selId; })[0];
+  if (!r) return;
+  var p = prevOf(r);
+  openModal('cmpModal');
+  cmpA.set(null, 'القراءة السابقة: ' + N0(r.prev) + ' — ' + (p ? monthLbl(p.month) : ''), 'جاري التحميل...');
+  cmpB.set(null, 'القراءة الحالية: ' + N0(r.cur) + ' — ' + monthLbl(r.month), 'جاري التحميل...');
+  Promise.all([loadPhoto(prevPhotoId(r)), loadPhoto(r.photoId)]).then(function(res){
+    cmpA.set(res[0], cmpA.cap.textContent, 'ما فيه صورة للقراءة السابقة');
+    cmpB.set(res[1], cmpB.cap.textContent, 'ما فيه صورة للقراءة الحالية');
+  });
+}
+var cmpLast = null, syncing = false;
+function cmpZoom(f){ (cmpLast || (cmpB.has() ? cmpB : cmpA)).zoomBy(f); }
+function cmpSync(from, to){ cmpLast = from; if (!$('cmpSync').checked || syncing) return; syncing = true; to.setView(from.getView()); syncing = false; }
+
+// ============================================================
+//  العدادات
+// ============================================================
+function newMeter(){
+  var n = prompt('اسم العداد (مثال: محل 1 - التحلية، المستودع، رقم الحساب):');
+  if (!n || !n.trim()) return;
+  db.collection(C_METERS).add({ name: n.trim(), order: meters.length + 1, createdAt: nowIso(), createdBy: who() })
+    .then(function(ref){ curMeterId = ref.id; toast('تمت إضافة العداد', 'ok'); })
+    .catch(function(e){ toast('ما انحفظ: ' + e.message, 'err'); });
+}
+function renameMeter(){
+  var m = curMeter(); if (!m) return;
+  var n = prompt('الاسم الجديد للعداد:', m.name);
+  if (!n || !n.trim() || n.trim() === m.name) return;
+  db.collection(C_METERS).doc(m.id).update({ name: n.trim() }).catch(function(e){ toast('ما انحفظ: ' + e.message, 'err'); });
+}
+function deleteMeter(){
+  var m = curMeter(); if (!m) return;
+  var rs = meterReadings(m.id);
+  if (!confirm('حذف العداد «' + m.name + '» وكل قراءاته (' + rs.length + ') وصورها؟ ما يمكن التراجع.')) return;
+  var jobs = [];
+  rs.forEach(function(r){ [r.photoId, r.prevPhotoId].forEach(function(p){ if (p) jobs.push(db.collection(C_PHOTO).doc(p).delete()); }); jobs.push(db.collection(C_READ).doc(r.id).delete()); });
+  jobs.push(db.collection(C_METERS).doc(m.id).delete());
+  Promise.all(jobs).then(function(){ curMeterId = null; toast('تم حذف العداد', 'ok'); }).catch(function(e){ toast('ما انحذف كامل: ' + e.message, 'err'); });
+}
+
+// ============================================================
+//  إضافة / تعديل قراءة
+// ============================================================
+var editId = null, slots = {};   // slots.prev / slots.cur = { data: dataURL جديد , remove: bool , fallback }
+var pickTarget = 'cur';
+
+function openReading(id){
+  var m = curMeter();
+  if (!m) { toast('أضف عداد أولاً', 'err'); return; }
+  editId = id || null;
+  var r = id ? readings.filter(function(x){ return x.id === id; })[0] : null;
+  var last = newest(m.id)[0];
+  slots = { prev: {}, cur: {} };
+  $('rdTitle').textContent = r ? 'تعديل قراءة ' + monthLbl(r.month) + ' — ' + m.name : 'قراءة جديدة — ' + m.name;
+  if (r) {
+    $('rMonth').value = r.month; $('rPrev').value = r.prev; $('rCur').value = r.cur; $('rPrice').value = r.price; $('rNotes').value = r.notes || '';
+  } else {
+    var nm = new Date(); var ym = nm.getFullYear() + '-' + String(nm.getMonth() + 1).padStart(2, '0');
+    if (last) { var p = last.month.split('-').map(Number); var d = new Date(p[0], p[1], 1); ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+    $('rMonth').value = ym; $('rPrev').value = last ? last.cur : ''; $('rCur').value = ''; $('rPrice').value = last ? last.price : ''; $('rNotes').value = '';
+  }
+  // صورة السابقة: المرفقة مع القراءة ، وإلا صورة الشهر اللي قبله
+  var prevR = r ? prevOf(r) : last;
+  slots.prev.fallbackId = prevR ? prevR.photoId || null : null;
+  slots.prev.fallbackCap = prevR ? 'من صورة ' + monthLbl(prevR.month) : '';
+  sPrev.set(null, '', 'جاري التحميل...'); sCur.set(null, '', 'جاري التحميل...');
+  Promise.all([loadPhoto(r && r.prevPhotoId), loadPhoto(slots.prev.fallbackId), loadPhoto(r && r.photoId)]).then(function(res){
+    if (res[0]) sPrev.set(res[0], '');
+    else sPrev.set(res[1], res[1] ? slots.prev.fallbackCap : '', 'ما فيه صورة للقراءة السابقة\n(تقدر ترفق وحدة)');
+    sCur.set(res[2], '', 'ما فيه صورة\nارفق صورة أو الصق (Ctrl+V)');
+  });
+  recalc(); openModal('rdModal');
+  setTimeout(function(){ $('rCur').focus(); }, 50);
+}
+
+function recalc(){
+  var p = num($('rPrev').value), c = num($('rCur').value), pr = num($('rPrice').value);
+  if (isNaN(p) || isNaN(c)) { $('lUse').textContent = '—'; $('lAmt').textContent = '—'; $('lWarn').textContent = ''; return; }
+  var u = r2(c - p);
+  $('lUse').textContent = N0(u) + ' كيلوواط';
+  $('lAmt').textContent = isNaN(pr) ? '—' : N(r2(u * pr), 2) + ' ريال';
+  $('lWarn').textContent = u < 0 ? 'القراءة الحالية أقل من السابقة! تأكد من الأرقام' : '';
+}
+['rPrev', 'rCur', 'rPrice'].forEach(function(id){ document.addEventListener('DOMContentLoaded', function(){ $(id).addEventListener('input', recalc); }); });
+
+function pickPhoto(which){ pickTarget = which; $('photoFile').click(); }
+function photoChosen(file){ if (file) setSlotFile(pickTarget, file); }
+function pasteHint(){ toast('انسخ الصورة (زر يمين ← نسخ) واضغط Ctrl+V وأنت داخل النافذة'); }
+function setSlotFile(which, file){
+  compressImage(file).then(function(data){
+    slots[which] = Object.assign(slots[which], { data: data, remove: false });
+    (which === 'prev' ? sPrev : sCur).set(data, '');
+  }).catch(function(e){ toast(e.message || 'ما قدرت أفتح الصورة', 'err'); });
+}
+function removeSlot(which){
+  slots[which] = Object.assign(slots[which], { data: null, remove: true });
+  if (which === 'prev' && slots.prev.fallbackId) loadPhoto(slots.prev.fallbackId).then(function(d){ sPrev.set(d, d ? slots.prev.fallbackCap : '', 'ما فيه صورة للقراءة السابقة'); });
+  else (which === 'prev' ? sPrev : sCur).set(null, '', 'ما فيه صورة');
+}
+document.addEventListener('paste', function(e){
+  if ($('rdModal').classList.contains('hidden')) return;
+  var items = (e.clipboardData || {}).items || [];
+  for (var i = 0; i < items.length; i++) if (items[i].type.indexOf('image/') === 0) { e.preventDefault(); setSlotFile('cur', items[i].getAsFile()); return; }
+});
+
+function compressImage(file){
+  return new Promise(function(res, rej){
+    if (!file || file.type.indexOf('image/') !== 0) return rej(new Error('الملف مو صورة'));
+    var fr = new FileReader();
+    fr.onload = function(){
+      var img = new Image();
+      img.onload = function(){
+        var max = 1800, k = Math.min(1, max / Math.max(img.width, img.height));
+        var cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        var q = 0.8, data = cv.toDataURL('image/jpeg', q);
+        while (data.length * 0.75 > MAX_PHOTO && q > 0.35) { q -= 0.1; data = cv.toDataURL('image/jpeg', q); }
+        if (data.length * 0.75 > MAX_PHOTO) {   // لسا كبيرة: نصغّر الأبعاد
+          var cv2 = document.createElement('canvas'); cv2.width = Math.round(cv.width * 0.7); cv2.height = Math.round(cv.height * 0.7);
+          cv2.getContext('2d').drawImage(cv, 0, 0, cv2.width, cv2.height); data = cv2.toDataURL('image/jpeg', 0.7);
+        }
+        res(data);
+      };
+      img.onerror = function(){ rej(new Error('ما قدرت أفتح الصورة')); };
+      img.src = fr.result;
+    };
+    fr.onerror = function(){ rej(new Error('ما قدرت أقرأ الملف')); };
+    fr.readAsDataURL(file);
+  });
+}
+
+function savePhoto(slot, oldId, meterId, kind){
+  if (slot.data) {
+    return db.collection(C_PHOTO).add({ data: slot.data, meterId: meterId, kind: kind, createdAt: nowIso(), createdBy: who() }).then(function(ref){
+      photoCache[ref.id] = slot.data;
+      if (oldId) db.collection(C_PHOTO).doc(oldId).delete().catch(function(){});
+      return ref.id;
+    });
+  }
+  if (slot.remove && oldId) { db.collection(C_PHOTO).doc(oldId).delete().catch(function(){}); return Promise.resolve(null); }
+  if (slot.remove) return Promise.resolve(null);
+  return Promise.resolve(oldId || null);
+}
+
+function saveReading(){
+  var m = curMeter(); if (!m) return;
+  var ym = $('rMonth').value, p = num($('rPrev').value), c = num($('rCur').value), pr = num($('rPrice').value);
+  if (!ym) return toast('اختر الشهر', 'err');
+  if (isNaN(c)) { $('rCur').focus(); return toast('اكتب القراءة الحالية', 'err'); }
+  if (isNaN(p)) { $('rPrev').focus(); return toast('اكتب القراءة السابقة (أو 0)', 'err'); }
+  if (isNaN(pr)) { $('rPrice').focus(); return toast('اكتب سعر الكيلو', 'err'); }
+  if (c < p && !confirm('القراءة الحالية أقل من السابقة، والاستهلاك بيطلع بالسالب. تحفظ كذا؟')) return;
+  var dup = meterReadings(m.id).some(function(r){ return r.month === ym && r.id !== editId; });
+  if (dup && !confirm('فيه قراءة مسجّلة لشهر ' + monthLbl(ym) + ' لنفس العداد. تحفظ قراءة ثانية لنفس الشهر؟')) return;
+  var old = editId ? readings.filter(function(x){ return x.id === editId; })[0] : null;
+  $('rdSave').disabled = true;
+  Promise.all([savePhoto(slots.cur, old && old.photoId, m.id, 'cur'), savePhoto(slots.prev, old && old.prevPhotoId, m.id, 'prev')]).then(function(ids){
+    var rec = { meterId: m.id, month: ym, prev: p, cur: c, price: pr, notes: $('rNotes').value.trim(), photoId: ids[0] || null, prevPhotoId: ids[1] || null, updatedAt: nowIso(), updatedBy: who() };
+    if (old) return db.collection(C_READ).doc(old.id).update(rec).then(function(){ return old.id; });
+    rec.createdAt = nowIso(); rec.createdBy = who();
+    return db.collection(C_READ).add(rec).then(function(ref){ return ref.id; });
+  }).then(function(id){
+    selId = id; closeModal('rdModal'); toast('تم حفظ القراءة ✓', 'ok');
+  }).catch(function(e){ toast('ما انحفظ (تأكد من الإنترنت): ' + e.message, 'err'); })
+    .then(function(){ $('rdSave').disabled = false; });
+}
+
+function deleteReading(id){
+  var r = readings.filter(function(x){ return x.id === id; })[0]; if (!r) return;
+  if (!confirm('حذف قراءة ' + monthLbl(r.month) + ' (' + N0(usage(r)) + ' كيلوواط) مع صورها؟')) return;
+  var jobs = [db.collection(C_READ).doc(id).delete()];
+  [r.photoId, r.prevPhotoId].forEach(function(p){ if (p) jobs.push(db.collection(C_PHOTO).doc(p).delete()); });
+  Promise.all(jobs).then(function(){ toast('تم الحذف', 'ok'); }).catch(function(e){ toast('ما انحذف: ' + e.message, 'err'); });
+}
+
+// ============================================================
+//  تصدير Excel منسّق (كل عداد في ورقة) — ExcelJS
+// ============================================================
+function loadScript(src){ return new Promise(function(res, rej){ var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function(){ rej(new Error('ما قدرت أحمّل مكتبة Excel (تأكد من الإنترنت)')); }; document.head.appendChild(s); }); }
+
+function exportExcel(){
+  if (!readings.length) return toast('ما فيه قراءات للتصدير', 'err');
+  toast('جاري تجهيز ملف Excel...');
+  (window.ExcelJS ? Promise.resolve() : loadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js')).then(function(){
+    var wb = new ExcelJS.Workbook(), used = {};
+    var NAVY = 'FF0F2942', GREEN = 'FF16914F', RED = 'FFC62828', BORDER = { style: 'thin', color: { argb: 'FFBFC7D2' } };
+    var heads = ['م', 'الشهر', 'السابقة', 'الحالية', 'الاستهلاك (كيلوواط)', 'السعر', 'المبلغ (ريال)', 'فرق الكيلو', 'فرق المبلغ', 'ملاحظات'];
+    var widths = [5, 13, 14, 14, 18, 10, 16, 15, 15, 30];
+    var sorted = meters.slice().sort(function(a, b){ return (a.order || 0) - (b.order || 0); });
+    var activeIdx = 0;
+    sorted.forEach(function(m, mi){
+      if (m.id === curMeterId) activeIdx = mi;
+      var nm = String(m.name || 'عداد').replace(/[\[\]:*?\/\\]/g, '').trim().slice(0, 28) || 'عداد', base = nm, k = 2;
+      while (used[nm]) nm = base + ' ' + (k++); used[nm] = 1;
+      var ws = wb.addWorksheet(nm, { views: [{ rightToLeft: true, state: 'frozen', ySplit: 3, showGridLines: false }],
+                                     pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+      ws.columns = widths.map(function(w){ return { width: w }; });
+      var rows = newest(m.id), ch = chrono(m.id), n = rows.length, first = 4, last = first + n - 1;
+      ws.mergeCells('A1:J1'); ws.mergeCells('A2:J2');
+      ws.getCell('A1').value = 'قراءات عداد الكهرباء — ' + m.name;
+      ws.getCell('A1').font = { name: 'Segoe UI', size: 16, bold: true, color: { argb: NAVY } };
+      ws.getCell('A2').value = 'آخر تحديث: ‎' + new Date().toLocaleString('en-GB') + '‏   •   عدد القراءات: ‎' + n;
+      ws.getCell('A2').font = { name: 'Segoe UI', size: 10, color: { argb: 'FF6B7585' } };
+      ['A1', 'A2'].forEach(function(a){ ws.getCell(a).alignment = { horizontal: 'center', vertical: 'middle' }; });
+      ws.getRow(1).height = 30; ws.getRow(2).height = 20;
+      var hr = ws.getRow(3); hr.height = 36;
+      heads.forEach(function(h, i){
+        var c = hr.getCell(i + 1); c.value = h;
+        c.font = { name: 'Segoe UI', bold: true, color: { argb: 'FFFFFFFF' } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
+        c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        c.border = { top: BORDER, bottom: BORDER, left: BORDER, right: BORDER };
+      });
+      rows.forEach(function(r, k){
+        var R = first + k, row = ws.getRow(R), u = usage(r), a = amount(r), hasPrev = k < n - 1;
+        row.values = [ch.indexOf(r) + 1, monthLbl(r.month), +r.prev, +r.cur, { formula: 'D' + R + '-C' + R, result: u }, +r.price,
+                      { formula: 'ROUND(E' + R + '*F' + R + ',2)', result: a },
+                      hasPrev ? { formula: diffF('E', R, 0), result: diffT(u - usage(rows[k + 1]), 0) } : '—',
+                      hasPrev ? { formula: diffF('G', R, 2), result: diffT(a - amount(rows[k + 1]), 2) } : '—',
+                      r.notes || ''];
+        row.height = 24;
+        row.eachCell({ includeEmpty: true }, function(c, col){
+          c.font = { name: 'Segoe UI', size: 11, bold: col === 5 || col === 7 || col === 8 || col === 9, color: { argb: col === 7 ? GREEN : (col === 5 && u < 0 ? RED : 'FF1B2430') } };
+          c.alignment = { horizontal: col === 10 ? 'right' : 'center', vertical: 'middle', wrapText: col === 10 };
+          c.border = { top: BORDER, bottom: BORDER, left: BORDER, right: BORDER };
+          if (k % 2 === 1) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF3F6FA' } };
+        });
+        row.getCell(3).numFmt = row.getCell(4).numFmt = row.getCell(5).numFmt = '#,##0';
+        row.getCell(6).numFmt = '0.00##'; row.getCell(7).numFmt = '#,##0.00';
+      });
+      if (n > 0) {
+        var T = last + 1, tr = ws.getRow(T); tr.height = 26;
+        tr.getCell(2).value = 'الإجمالي';
+        tr.getCell(5).value = { formula: 'SUM(E' + first + ':E' + last + ')', result: rows.reduce(function(s, r){ return s + usage(r); }, 0) };
+        tr.getCell(7).value = { formula: 'SUM(G' + first + ':G' + last + ')', result: rows.reduce(function(s, r){ return s + amount(r); }, 0) };
+        for (var col = 1; col <= 10; col++) {
+          var c = tr.getCell(col);
+          c.font = { name: 'Segoe UI', bold: true, color: { argb: col === 7 ? GREEN : 'FF1B2430' } };
+          c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCE8F5' } };
+          c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = { top: BORDER, bottom: BORDER, left: BORDER, right: BORDER };
+        }
+        tr.getCell(5).numFmt = '#,##0'; tr.getCell(7).numFmt = '#,##0.00';
+        // لون الفرق يتحدّث تلقائياً: ▲ أحمر ، ▼ أخضر
+        if (n > 1) ws.addConditionalFormatting({ ref: 'H' + first + ':I' + last, rules: [
+          { type: 'expression', formulae: ['LEFT(H' + first + ',1)="▲"'], priority: 1, style: { font: { color: { argb: RED }, bold: true } } },
+          { type: 'expression', formulae: ['LEFT(H' + first + ',1)="▼"'], priority: 2, style: { font: { color: { argb: GREEN }, bold: true } } }
+        ] });
+      }
+    });
+    wb.views = [{ activeTab: activeIdx }];
+    return wb.xlsx.writeBuffer();
+  }).then(function(buf){
+    var blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'قراءات عداد الكهرباء ' + new Date().toISOString().slice(0, 10) + '.xlsx';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
+    toast('تم تنزيل ملف Excel ✓', 'ok');
+  }).catch(function(e){ toast(e.message || 'ما قدرت أصدّر', 'err'); });
+}
+function diffF(col, R, dec){
+  var d = col + R + '-' + col + (R + 1), nd = col + (R + 1) + '-' + col + R;
+  return 'IF(ROUND(' + d + ',2)>0,"▲ "&FIXED(' + d + ',' + dec + '),IF(ROUND(' + d + ',2)<0,"▼ "&FIXED(' + nd + ',' + dec + '),"＝ 0"))';
+}
+function diffT(d, dec){ return Math.abs(d) < 0.005 ? '＝ 0' : (d > 0 ? '▲ ' : '▼ ') + N(Math.abs(d), dec); }
+
+// ============================================================
+//  استيراد من البرنامج القديم (Meters.exe): meters.json + صور مجلد photos
+// ============================================================
+function importOld(files){
+  files = Array.prototype.slice.call(files || []);
+  var jf = files.filter(function(f){ return /\.json$/i.test(f.name); })[0];
+  if (!jf) return toast('اختر ملف meters.json (ومعه صور مجلد photos إذا تبي الصور)', 'err');
+  var imgs = {}; files.forEach(function(f){ if (/^image\//.test(f.type)) imgs[f.name.toLowerCase()] = f; });
+  jf.text().then(function(txt){
+    var old = JSON.parse(txt.replace(/^﻿/, ''));
+    if (!Array.isArray(old)) throw new Error('الملف مو بصيغة البرنامج القديم');
+    var total = old.reduce(function(s, m){ return s + (m.Readings || []).length; }, 0);
+    if (!confirm('استيراد ' + old.length + ' عداد و ' + total + ' قراءة' + (Object.keys(imgs).length ? ' مع ' + Object.keys(imgs).length + ' صورة' : ' (بدون صور)') + '؟\nالقراءات الموجودة لنفس العداد ونفس الشهر ونفس الأرقام ما تتكرر.')) return;
+    var done = 0, skipped = 0, missing = 0;
+    var chain = Promise.resolve();
+    old.forEach(function(om){
+      chain = chain.then(function(){
+        var ex = meters.filter(function(m){ return m.name === om.Name; })[0];
+        if (ex) return ex.id;
+        return db.collection(C_METERS).add({ name: om.Name, order: meters.length + 1, createdAt: nowIso(), createdBy: who() }).then(function(ref){ return ref.id; });
+      }).then(function(mid){
+        var c2 = Promise.resolve();
+        (om.Readings || []).forEach(function(r){
+          c2 = c2.then(function(){
+            var dup = readings.some(function(x){ return x.meterId === mid && x.month === r.Month && +x.cur === +r.Cur && +x.prev === +r.Prev; });
+            if (dup) { skipped++; return; }
+            function up(name, kind){
+              if (!name) return Promise.resolve(null);
+              var f = imgs[String(name).toLowerCase()];
+              if (!f) { missing++; return Promise.resolve(null); }
+              return compressImage(f).then(function(data){ return db.collection(C_PHOTO).add({ data: data, meterId: mid, kind: kind, createdAt: nowIso(), createdBy: who() }); })
+                .then(function(ref){ return ref.id; });
+            }
+            return Promise.all([up(r.Photo, 'cur'), up(r.PrevPhoto, 'prev')]).then(function(ids){
+              return db.collection(C_READ).add({ meterId: mid, month: r.Month, prev: +r.Prev || 0, cur: +r.Cur || 0, price: +r.Price || 0, notes: r.Notes || '',
+                                                 photoId: ids[0], prevPhotoId: ids[1], createdAt: nowIso(), createdBy: who(), importedFrom: 'Meters.exe' });
+            }).then(function(){ done++; toast('جاري الاستيراد... ' + done + ' / ' + total); });
+          });
+        });
+        return c2;
+      });
+    });
+    return chain.then(function(){
+      toast('تم الاستيراد ✓ ' + done + ' قراءة' + (skipped ? ' • تجاهلت ' + skipped + ' مكررة' : '') + (missing ? ' • ' + missing + ' صورة ما لقيتها' : ''), 'ok');
+    });
+  }).catch(function(e){ toast('ما قدرت أستورد: ' + (e.message || e), 'err'); });
+}
+
+// ============================================================
+//  التشغيل
+// ============================================================
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape') ['cmpModal', 'rdModal'].forEach(function(id){ if (!$(id).classList.contains('hidden')) closeModal(id); });
+  if (e.key === 'Enter' && !$('rdModal').classList.contains('hidden') && e.target.tagName === 'INPUT') { e.preventDefault(); saveReading(); }
+});
+
+AllCore.guard(MODULE_ID).then(function(profile){
+  me = profile;
+  zPrev = new Zoomer($('zPrev'), 'ما فيه صورة للقراءة السابقة'); zCur = new Zoomer($('zCur'), 'ما فيه صورة للقراءة الحالية');
+  sPrev = new Zoomer($('sPrevBox')); sCur = new Zoomer($('sCurBox'));
+  cmpA = new Zoomer($('cA')); cmpB = new Zoomer($('cB'));
+  cmpA.onview = function(z){ cmpSync(z, cmpB); }; cmpB.onview = function(z){ cmpSync(z, cmpA); };
+  [zPrev, zCur].forEach(function(z){ z.el.addEventListener('dblclick', openCompare); });
+  applyPhotoCm();
+  try { curMeterId = localStorage.getItem('meters.cur'); } catch (e) {}
+  var got = { m: false, r: false };
+  function ready(){ if (!got.m || !got.r) return; $('loading').classList.add('hidden'); $('app').classList.remove('hidden');
+    if (!curMeter() && meters.length) curMeterId = meters.slice().sort(function(a, b){ return (a.order || 0) - (b.order || 0); })[0].id;
+    renderAll(); }
+  db.collection(C_METERS).onSnapshot(function(s){ meters = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); got.m = true; ready(); },
+    function(e){ $('loading').textContent = 'ما قدرت أحمّل العدادات: ' + e.message; });
+  db.collection(C_READ).onSnapshot(function(s){ readings = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); got.r = true; ready(); },
+    function(e){ $('loading').textContent = 'ما قدرت أحمّل القراءات: ' + e.message; });
+});
+</script>
+</body>
+</html>
