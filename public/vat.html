@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حاسبة الضريبة</title>
+<meta name="description" content="احتساب ضريبة القيمة المضافة على التكلفة وسعر البيع">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png">
+<meta name="theme-color" content="#0f2942">
+<!-- حاسبة الضريبة: صفحة مستقلة — لا تحتاج تسجيل دخول ولا تحفظ بيانات (إلا نسبة الضريبة في المتصفح) -->
+<style>
+  :root {
+    --brand: #0f2942; --bg: #f3f5f8; --card: #ffffff; --text: #1b2430; --muted: #6b7585;
+    --line: #dfe3ea; --ok: #0a7d45; --err: #c62828; --accent: #1f6fb2; --field: #f8fafc; --soft: #eef4fb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0d1520; --card: #16212f; --text: #e8edf3; --muted: #93a0b2;
+            --line: #263345; --ok: #4cc38a; --err: #ff6b6b; --accent: #6cb4f0; --field: #1b2838; --soft: #1a2a3d; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif; }
+  header { background: var(--brand); color: #fff; padding: 10px 16px; display: flex; align-items: center; gap: 10px;
+    font-size: 19px; font-weight: 700; }
+  header .ttl { flex: 1; text-align: center; }
+  header .sp { width: 120px; }
+  .back { display: inline-flex; align-items: center; gap: 6px; width: 120px; justify-content: center; padding: 7px 10px; border-radius: 9px;
+    border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .back:hover { background: rgba(255,255,255,.2); }
+  @media (max-width: 520px) { header .sp { display: none; } .back { width: auto; } header .ttl { font-size: 16px; } }
+  main { max-width: 620px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 12px; font-size: 17px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+  label.cap { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+  input.num { width: 100%; font-size: 22px; padding: 9px 12px; border: 2px solid var(--line); border-radius: 10px;
+    background: var(--field); color: var(--text); text-align: center; direction: ltr; outline: none; }
+  input.num:focus { border-color: var(--accent); }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; margin-top: 8px; }
+  .seg button { flex: 1; border: 0; border-radius: 0; background: var(--field); color: var(--muted); font: inherit; font-size: 13px; padding: 7px 4px; cursor: pointer; }
+  .seg button.on { background: var(--accent); color: #fff; font-weight: 700; }
+  .rate { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .rate input.num { width: 110px; font-size: 20px; }
+  .chips button { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--field); color: var(--text);
+    border-radius: 20px; padding: 5px 12px; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  th, td { padding: 10px 6px; border-top: 1px solid var(--line); text-align: center; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; border-top: 0; }
+  td.k { text-align: right; color: var(--muted); font-size: 14px; white-space: nowrap; }
+  td.v { font-weight: 700; direction: ltr; cursor: pointer; }
+  td.v:hover { background: var(--soft); }
+  td.vat { color: var(--accent); }
+  .sum { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .box { background: var(--soft); border-radius: 10px; padding: 10px; text-align: center; }
+  .box .t { font-size: 13px; color: var(--muted); }
+  .box .n { font-size: 22px; font-weight: 800; direction: ltr; margin-top: 4px; }
+  .pos { color: var(--ok); } .neg { color: var(--err); }
+  .hint { color: var(--muted); font-size: 12.5px; margin-top: 10px; line-height: 1.7; }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ok); color: #fff;
+    padding: 8px 16px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  .reset { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--field); color: var(--text); border-radius: 9px; padding: 7px 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+  <button class="back" type="button" onclick="goHome()" title="الرجوع إلى القائمة الرئيسية">→ القائمة الرئيسية</button>
+  <span class="ttl">🧾 حاسبة الضريبة</span>
+  <span class="sp"></span>
+</header>
+<main>
+  <div class="card">
+    <div class="rate">
+      <label class="cap" for="rate" style="margin:0">نسبة الضريبة %</label>
+      <input id="rate" class="num" inputmode="decimal" value="15">
+      <span class="chips"><button type="button" data-r="15">15%</button> <button type="button" data-r="5">5%</button></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="grid">
+      <div>
+        <label class="cap" for="cost">💰 سعر التكلفة (الشراء)</label>
+        <input id="cost" class="num" inputmode="decimal" placeholder="0.00" autocomplete="off">
+        <div class="seg" data-for="cost"><button type="button" data-inc="1" class="on">شامل الضريبة</button><button type="button" data-inc="0">بدون ضريبة</button></div>
+      </div>
+      <div>
+        <label class="cap" for="sale">🏷️ سعر البيع</label>
+        <input id="sale" class="num" inputmode="decimal" placeholder="0.00" autocomplete="off">
+        <div class="seg" data-for="sale"><button type="button" data-inc="1" class="on">شامل الضريبة</button><button type="button" data-inc="0">بدون ضريبة</button></div>
+      </div>
+    </div>
+    <div style="margin-top:12px; display:flex; align-items:center; gap:10px; flex-wrap:wrap">
+      <label class="cap" for="qty" style="margin:0">الكمية</label>
+      <input id="qty" class="num" inputmode="decimal" value="1" style="width:100px; font-size:18px">
+      <span style="flex:1"></span>
+      <button class="reset" type="button" id="clear">مسح</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead><tr><th></th><th>قبل الضريبة</th><th>الضريبة</th><th>بعد الضريبة</th></tr></thead>
+      <tbody>
+        <tr><td class="k">التكلفة</td><td class="v" id="cNet"></td><td class="v vat" id="cVat"></td><td class="v" id="cGross"></td></tr>
+        <tr><td class="k">البيع</td><td class="v" id="sNet"></td><td class="v vat" id="sVat"></td><td class="v" id="sGross"></td></tr>
+      </tbody>
+    </table>
+    <div class="sum">
+      <div class="box"><div class="t">صافي الضريبة المستحقة<br>(ضريبة البيع − ضريبة التكلفة)</div><div class="n" id="due"></div></div>
+      <div class="box"><div class="t">الربح<br>(بدون ضريبة)</div><div class="n" id="profit"></div></div>
+    </div>
+    <div class="hint">• اضغط على أي رقم في الجدول لنسخه.<br>
+      • "شامل الضريبة": الرقم اللي كتبته فيه الضريبة، والحاسبة تطلّعها منه (السعر ÷ 1.15).<br>
+      • "بدون ضريبة": الحاسبة تضيف الضريبة عليه (السعر × 15%).</div>
+  </div>
+</main>
+<div id="toast">تم النسخ ✓</div>
+<script>
+  function goHome() {
+    try { if (window.top !== window.self) { window.top.postMessage({ type: 'all:home' }, location.origin); return; } } catch (e) {}
+    location.href = '/';
+  }
+  const $ = id => document.getElementById(id);
+  const inc = { cost: true, sale: true };
+  function num(s) {
+    s = String(s || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+      .replace(/[٫,]/g, '.').replace(/[^\d.\-]/g, '');
+    const n = parseFloat(s); return isFinite(n) ? n : NaN;
+  }
+  const fmt = n => isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+  function split(v, included, r) {
+    if (!isFinite(v)) return null;
+    const net = included ? v / (1 + r) : v;
+    const gross = included ? v : v * (1 + r);
+    return { net, vat: gross - net, gross };
+  }
+  function calc() {
+    const r = (num($('rate').value) || 0) / 100;
+    let q = num($('qty').value); if (!isFinite(q) || q <= 0) q = 1;
+    try { localStorage.setItem('vat_rate', $('rate').value); } catch (e) {}
+    const c = split(num($('cost').value) * q, inc.cost, r);
+    const s = split(num($('sale').value) * q, inc.sale, r);
+    $('cNet').textContent = c ? fmt(c.net) : ''; $('cVat').textContent = c ? fmt(c.vat) : ''; $('cGross').textContent = c ? fmt(c.gross) : '';
+    $('sNet').textContent = s ? fmt(s.net) : ''; $('sVat').textContent = s ? fmt(s.vat) : ''; $('sGross').textContent = s ? fmt(s.gross) : '';
+    const due = (s ? s.vat : 0) - (c ? c.vat : 0);
+    $('due').textContent = (c || s) ? fmt(due) : '';
+    $('due').className = 'n ' + (due < 0 ? 'neg' : '');
+    const p = (c && s) ? s.net - c.net : NaN;
+    $('profit').textContent = isFinite(p) ? fmt(p) : '';
+    $('profit').className = 'n ' + (isFinite(p) ? (p < 0 ? 'neg' : 'pos') : '');
+  }
+  document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    inc[seg.dataset.for] = b.dataset.inc === '1'; calc();
+  }));
+  document.querySelectorAll('.chips button').forEach(b => b.onclick = () => { $('rate').value = b.dataset.r; calc(); });
+  ['rate', 'cost', 'sale', 'qty'].forEach(id => $(id).addEventListener('input', calc));
+  $('clear').onclick = () => { $('cost').value = ''; $('sale').value = ''; $('qty').value = '1'; calc(); $('cost').focus(); };
+  document.querySelectorAll('td.v').forEach(td => td.onclick = () => {
+    if (!td.textContent) return;
+    navigator.clipboard && navigator.clipboard.writeText(td.textContent.replace(/,/g, '')).then(() => {
+      $('toast').classList.add('show'); setTimeout(() => $('toast').classList.remove('show'), 1200);
+    });
+  });
+  try { const r = localStorage.getItem('vat_rate'); if (r) $('rate').value = r; } catch (e) {}
+  calc(); $('cost').focus();
+</script>
+</body>
+</html>

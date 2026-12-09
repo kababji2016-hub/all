@@ -109,5 +109,13 @@ window.ALL_MODULES = [
     icon: 'fa-money-bill-transfer',
     color: '#2b8a3e',
     path: '/payroll-quick.html'
+  },
+  {
+    id: 'vat',
+    title: 'حاسبة الضريبة',
+    description: 'احتساب ضريبة القيمة المضافة على سعر التكلفة وسعر البيع، وصافي الضريبة المستحقة والربح',
+    icon: 'fa-percent',
+    color: '#c2255c',
+    path: '/vat.html'
   }
 ];
