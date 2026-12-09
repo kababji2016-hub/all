@@ -65,6 +65,7 @@
   table.wt td.k { text-align: right; color: var(--muted); font-size: 14px; white-space: nowrap; }
   table.wt td.v { font-weight: 700; direction: ltr; cursor: pointer; }
   table.wt td.v:hover { background: var(--soft); }
+  table.wt .hl { direction: rtl; font-size: 13px; font-weight: 600; color: var(--accent); margin-top: 2px; }
   .hint { color: var(--muted); font-size: 12.5px; margin-top: 10px; line-height: 1.7; }
   #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ok); color: #fff;
     padding: 8px 16px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
@@ -172,7 +173,15 @@
     const per = v => ok ? v / grams : NaN;   // سعر الجرام
     const part = num($('wPart').value);
     $('kgNet').textContent = ok ? fmt(per(c.net) * 1000) : ''; $('kgGross').textContent = ok ? fmt(per(c.gross) * 1000) : '';
-    $('gNet').textContent = ok ? fmtG(per(c.net)) : '';         $('gGross').textContent = ok ? fmtG(per(c.gross)) : '';
+    // الجرام: بالريال + سطر بالهللة (الهللة = 0.01 ريال)
+    const gram = (id, v) => {
+      const el = $(id);
+      if (!ok) { el.textContent = ''; el.dataset.copy = ''; return; }
+      const h = (v * 100).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      el.innerHTML = fmtG(v) + '<div class="hl">' + h + ' هللة</div>';
+      el.dataset.copy = String(Math.round(v * 1e6) / 1e6);
+    };
+    gram('gNet', per(c && c.net)); gram('gGross', per(c && c.gross));
     const pk = ok && isFinite(part) && part > 0;
     $('pNet').textContent = pk ? fmt(per(c.net) * part) : '';   $('pGross').textContent = pk ? fmt(per(c.gross) * part) : '';
   }
@@ -196,7 +205,8 @@
   });
   document.querySelectorAll('table.wt td.v').forEach(el => el.onclick = () => {
     if (!el.textContent) return;
-    navigator.clipboard && navigator.clipboard.writeText(el.textContent.replace(/,/g, '')).then(() => {
+    const val = el.dataset.copy || el.textContent.replace(/,/g, '');
+    navigator.clipboard && navigator.clipboard.writeText(val).then(() => {
       $('toast').classList.add('show'); setTimeout(() => $('toast').classList.remove('show'), 1200);
     });
   });
