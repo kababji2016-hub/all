@@ -166,7 +166,7 @@
     return { net, vat: gross - net, gross };
   }
   let wUnit = 1000; // جرامات لكل وحدة وزن مختارة
-  const fmtG = n => isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 3 }) : '';
+  const fmtG = n => isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) : '';
   function weight(c) {
     const grams = num($('wQty').value) * wUnit;
     const ok = c && isFinite(grams) && grams > 0;
