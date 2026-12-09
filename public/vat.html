@@ -183,7 +183,7 @@
     };
     gram('gNet', per(c && c.net)); gram('gGross', per(c && c.gross));
     const pk = ok && isFinite(part) && part > 0;
-    $('pNet').textContent = pk ? fmt(per(c.net) * part) : '';   $('pGross').textContent = pk ? fmt(per(c.gross) * part) : '';
+    $('pNet').textContent = pk ? fmtG(per(c.net) * part) : '';   $('pGross').textContent = pk ? fmtG(per(c.gross) * part) : '';
   }
   function calc() {
     try { localStorage.setItem('vat_rate', $('rate').value); } catch (e) {}
