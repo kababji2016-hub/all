@@ -146,8 +146,8 @@
     if (s === '') return NaN;
     const n = parseFloat(s); return isFinite(n) ? n : NaN;
   }
-  const fmt = n => isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
-  const plain = n => isFinite(n) ? (Math.round(n * 100) / 100).toFixed(2) : '';
+  const fmt = n => isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : '';
+  const plain = n => isFinite(n) ? String(Math.round(n * 100) / 100) : '';
   // آخر خانة كتب فيها المستخدم لكل قسم: 'Net' أو 'Gross'
   const src = { c: 'Net', s: 'Net' };
   const rate = () => (num($('rate').value) || 0) / 100;
@@ -165,7 +165,7 @@
     return { net, vat: gross - net, gross };
   }
   let wUnit = 1000; // جرامات لكل وحدة وزن مختارة
-  const fmtG = n => isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) : '';
+  const fmtG = n => isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 3 }) : '';
   function weight(c) {
     const grams = num($('wQty').value) * wUnit;
     const ok = c && isFinite(grams) && grams > 0;
