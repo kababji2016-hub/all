@@ -53,6 +53,18 @@
   .box .t { font-size: 13px; color: var(--muted); }
   .box .n { font-size: 22px; font-weight: 800; direction: ltr; margin-top: 4px; cursor: pointer; min-height: 30px; }
   .pos { color: var(--ok); } .neg { color: var(--err); }
+  .wrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .wrow label.cap { margin: 0; }
+  .wrow input.num { width: 110px; font-size: 18px; padding: 7px; }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .seg button { border: 0; background: var(--field); color: var(--muted); font: inherit; font-size: 14px; padding: 7px 14px; cursor: pointer; }
+  .seg button.on { background: var(--accent); color: #fff; font-weight: 700; }
+  table.wt { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 16px; }
+  table.wt th, table.wt td { padding: 9px 6px; border-top: 1px solid var(--line); text-align: center; }
+  table.wt th { color: var(--muted); font-weight: 600; font-size: 13px; border-top: 0; }
+  table.wt td.k { text-align: right; color: var(--muted); font-size: 14px; white-space: nowrap; }
+  table.wt td.v { font-weight: 700; direction: ltr; cursor: pointer; }
+  table.wt td.v:hover { background: var(--soft); }
   .hint { color: var(--muted); font-size: 12.5px; margin-top: 10px; line-height: 1.7; }
   #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ok); color: #fff;
     padding: 8px 16px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
@@ -83,6 +95,24 @@
       <div class="mid"><label class="cap">الضريبة</label><div class="vatv" id="cVat" title="اضغط للنسخ"></div></div>
       <div><label class="cap" for="cGross">بعد الضريبة</label><input id="cGross" class="num" inputmode="decimal" placeholder="0.00" autocomplete="off"></div>
     </div>
+  </div>
+
+  <div class="card">
+    <h2>⚖️ السعر بالوزن <span style="font-size:13px;color:var(--muted);font-weight:400">(من سعر التكلفة اللي فوق)</span></h2>
+    <div class="wrow">
+      <label class="cap" for="wQty">الوزن اللي اشتريته</label>
+      <input id="wQty" class="num" inputmode="decimal" value="1" autocomplete="off">
+      <div class="seg" id="wUnit"><button type="button" data-u="1000" class="on">كيلو</button><button type="button" data-u="1">جرام</button></div>
+    </div>
+    <table class="wt">
+      <thead><tr><th></th><th>قبل الضريبة</th><th>بعد الضريبة</th></tr></thead>
+      <tbody>
+        <tr><td class="k">الكيلو</td><td class="v" id="kgNet"></td><td class="v" id="kgGross"></td></tr>
+        <tr><td class="k">الجرام</td><td class="v" id="gNet"></td><td class="v" id="gGross"></td></tr>
+        <tr><td class="k"><input id="wPart" class="num" inputmode="decimal" placeholder="250" autocomplete="off" style="width:80px;font-size:16px;padding:5px"> جرام</td>
+            <td class="v" id="pNet"></td><td class="v" id="pGross"></td></tr>
+      </tbody>
+    </table>
   </div>
 
   <div class="card">
@@ -132,11 +162,24 @@
     $(p + other).value = plain(from === 'Net' ? gross : net);
     $(p + other).classList.add('calc');
     $(p + 'Vat').textContent = fmt(gross - net);
-    return { net, vat: gross - net };
+    return { net, vat: gross - net, gross };
+  }
+  let wUnit = 1000; // جرامات لكل وحدة وزن مختارة
+  const fmtG = n => isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) : '';
+  function weight(c) {
+    const grams = num($('wQty').value) * wUnit;
+    const ok = c && isFinite(grams) && grams > 0;
+    const per = v => ok ? v / grams : NaN;   // سعر الجرام
+    const part = num($('wPart').value);
+    $('kgNet').textContent = ok ? fmt(per(c.net) * 1000) : ''; $('kgGross').textContent = ok ? fmt(per(c.gross) * 1000) : '';
+    $('gNet').textContent = ok ? fmtG(per(c.net)) : '';         $('gGross').textContent = ok ? fmtG(per(c.gross)) : '';
+    const pk = ok && isFinite(part) && part > 0;
+    $('pNet').textContent = pk ? fmt(per(c.net) * part) : '';   $('pGross').textContent = pk ? fmt(per(c.gross) * part) : '';
   }
   function calc() {
     try { localStorage.setItem('vat_rate', $('rate').value); } catch (e) {}
     const c = side('c'), s = side('s');
+    weight(c);
     const due = (s ? s.vat : 0) - (c ? c.vat : 0);
     $('due').textContent = (c || s) ? fmt(due) : '';
     $('due').className = 'n ' + (due < 0 ? 'neg' : '');
@@ -146,8 +189,19 @@
   }
   ['c', 's'].forEach(p => ['Net', 'Gross'].forEach(k => $(p + k).addEventListener('input', () => { src[p] = k; calc(); })));
   $('rate').addEventListener('input', calc);
+  ['wQty', 'wPart'].forEach(id => $(id).addEventListener('input', calc));
+  document.querySelectorAll('#wUnit button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#wUnit button').forEach(x => x.classList.toggle('on', x === b));
+    wUnit = +b.dataset.u; calc();
+  });
+  document.querySelectorAll('table.wt td.v').forEach(el => el.onclick = () => {
+    if (!el.textContent) return;
+    navigator.clipboard && navigator.clipboard.writeText(el.textContent.replace(/,/g, '')).then(() => {
+      $('toast').classList.add('show'); setTimeout(() => $('toast').classList.remove('show'), 1200);
+    });
+  });
   document.querySelectorAll('.chips button').forEach(b => b.onclick = () => { $('rate').value = b.dataset.r; calc(); });
-  $('clear').onclick = () => { ['cNet', 'cGross', 'sNet', 'sGross'].forEach(id => $(id).value = ''); src.c = src.s = 'Net'; calc(); $('cNet').focus(); };
+  $('clear').onclick = () => { ['cNet', 'cGross', 'sNet', 'sGross'].forEach(id => $(id).value = ''); $('wQty').value = '1'; $('wPart').value = ''; src.c = src.s = 'Net'; calc(); $('cNet').focus(); };
   // خانة محسوبة: عند الدخول عليها تتحدد كاملة عشان الكتابة تستبدلها
   ['cNet', 'cGross', 'sNet', 'sGross'].forEach(id => $(id).addEventListener('focus', e => e.target.select()));
   document.querySelectorAll('.vatv, .box .n').forEach(el => el.onclick = () => {
