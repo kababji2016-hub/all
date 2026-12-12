@@ -70,6 +70,31 @@
   #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ok); color: #fff;
     padding: 8px 16px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   #toast.show { opacity: 1; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tab { flex: 1; font: inherit; font-size: 15px; padding: 10px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--card); color: var(--muted); cursor: pointer; font-weight: 600; }
+  .tab.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .rbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .rbar select, .rbar input { font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px;
+    background: var(--field); color: var(--text); flex: 1; min-width: 150px; }
+  .btn-g, .btn-l, .btn-d { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 9px; cursor: pointer; border: 1px solid var(--line); }
+  .btn-g { background: var(--ok); color: #fff; border-color: var(--ok); font-weight: 700; }
+  .btn-l { background: var(--field); color: var(--text); }
+  .btn-d { background: var(--field); color: var(--err); }
+  .chk { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 10px; cursor: pointer; }
+  .chk input { width: 18px; height: 18px; }
+  .ing-wrap { overflow-x: auto; }
+  table.ing { width: 100%; border-collapse: collapse; min-width: 520px; }
+  table.ing th { font-size: 12.5px; color: var(--muted); font-weight: 600; padding: 6px 4px; text-align: center; }
+  table.ing td { padding: 4px 3px; border-top: 1px solid var(--line); text-align: center; }
+  table.ing input, table.ing select { font: inherit; font-size: 15px; padding: 7px 6px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--field); color: var(--text); width: 100%; }
+  table.ing input.n { direction: ltr; text-align: center; }
+  table.ing td.cost { font-weight: 700; direction: ltr; white-space: nowrap; }
+  table.ing .x { border: 0; background: none; color: var(--err); font-size: 18px; cursor: pointer; padding: 4px 8px; }
+  .sum3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 460px) { .sum3 { grid-template-columns: 1fr 1fr; } }
+  .sug { font-weight: 800; color: var(--ok); font-size: 17px; }
 </style>
 </head>
 <body>
@@ -89,6 +114,70 @@
     </div>
   </div>
 
+  <div class="tabs">
+    <button type="button" class="tab on" data-tab="pVat">🧾 الضريبة والسعر</button>
+    <button type="button" class="tab" data-tab="pRec">🥪 تكلفة صنف (مكونات)</button>
+  </div>
+
+  <div id="pRec" hidden>
+    <div class="card">
+      <div class="rbar">
+        <select id="recList" title="الأصناف المحفوظة"><option value="">— الأصناف المحفوظة —</option></select>
+        <input id="recName" placeholder="اسم الصنف (مثلاً: ساندوتش شاورما)" autocomplete="off">
+        <button type="button" class="btn-g" id="recSave">💾 حفظ</button>
+        <button type="button" class="btn-l" id="recNew">جديد</button>
+        <button type="button" class="btn-d" id="recDel">حذف</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>المكونات</h2>
+      <label class="chk"><input type="checkbox" id="priceInc" checked> أسعار الشراء اللي بكتبها <b>شاملة الضريبة</b></label>
+      <div class="ing-wrap">
+        <table class="ing">
+          <thead><tr><th>المكوّن</th><th>سعر الشراء</th><th>لكل</th><th>الكمية في الصنف</th><th>التكلفة<br><small>قبل الضريبة</small></th><th></th></tr></thead>
+          <tbody id="ingBody"></tbody>
+        </table>
+      </div>
+      <button type="button" class="btn-l" id="addIng" style="margin-top:10px">➕ إضافة مكوّن</button>
+      <div class="hint">مثال: خبز — سعر الشراء 12 لكل <b>كيلو</b> — الكمية 80 (جرام). صوص — 18 لكل <b>لتر</b> — 30 (مل). جبنة شرائح — 25 لكل <b>حبة/عبوة</b> — 0.1 (عُشر العبوة).</div>
+    </div>
+
+    <div class="card">
+      <h2>التكلفة</h2>
+      <div class="sum3">
+        <div class="box"><div class="t">التكلفة قبل الضريبة</div><div class="n" id="rNet"></div></div>
+        <div class="box"><div class="t">الضريبة (<span class="rp"></span>%)</div><div class="n" id="rVat" style="color:var(--accent)"></div></div>
+        <div class="box"><div class="t">التكلفة بالضريبة</div><div class="n" id="rGross"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>سعر البيع</h2>
+      <div class="wrow">
+        <input id="rSale" class="num" inputmode="decimal" placeholder="0" autocomplete="off" style="width:130px">
+        <div class="seg" id="rSaleInc"><button type="button" data-inc="1" class="on">شامل الضريبة</button><button type="button" data-inc="0">بدون ضريبة</button></div>
+      </div>
+      <div class="sum3" style="margin-top:12px">
+        <div class="box"><div class="t">البيع قبل الضريبة</div><div class="n" id="rsNet"></div></div>
+        <div class="box"><div class="t">ضريبة البيع</div><div class="n" id="rsVat" style="color:var(--accent)"></div></div>
+        <div class="box"><div class="t">البيع بالضريبة</div><div class="n" id="rsGross"></div></div>
+      </div>
+      <div class="sum3" style="margin-top:10px">
+        <div class="box"><div class="t">الربح (بدون ضريبة)</div><div class="n" id="rProfit"></div></div>
+        <div class="box"><div class="t">نسبة التكلفة من البيع</div><div class="n" id="rFc"></div></div>
+        <div class="box"><div class="t">صافي الضريبة المستحقة</div><div class="n" id="rDue"></div></div>
+      </div>
+      <div class="wrow" style="margin-top:14px">
+        <label class="cap" for="rTarget">سعر بيع مقترح لو تبي نسبة التكلفة</label>
+        <input id="rTarget" class="num" inputmode="decimal" value="35" style="width:80px">
+        <span>%</span>
+        <span class="sug" id="rSug"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="pVat">
   <div class="card">
     <h2>💰 التكلفة (الشراء)</h2>
     <div class="trio">
@@ -132,6 +221,7 @@
     </div>
     <div class="hint">• اكتب السعر في خانة <b>قبل الضريبة</b> أو <b>بعد الضريبة</b> — الخانة الثانية والضريبة تنحسب لحالها.<br>
       • اضغط على أي رقم أزرق أو في النتائج لنسخه.</div>
+  </div>
   </div>
 </main>
 <div id="toast">تم النسخ ✓</div>
@@ -222,6 +312,117 @@
   });
   try { const r = localStorage.getItem('vat_rate'); if (r) $('rate').value = r; } catch (e) {}
   calc(); $('cNet').focus();
+
+  // ═════════ تبويبات ═════════
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+    ['pVat', 'pRec'].forEach(id => $(id).hidden = id !== t.dataset.tab);
+    try { localStorage.setItem('vat_tab', t.dataset.tab); } catch (e) {}
+  });
+
+  // ═════════ تكلفة صنف (مكونات) ═════════
+  // الوحدات: سعر الشراء لكل (كيلو ← الكمية بالجرام) / (لتر ← بالمل) / (حبة ← بالعدد)
+  const UNITS = { kg: { t: 'كيلو', q: 'جرام', d: 1000 }, l: { t: 'لتر', q: 'مل', d: 1000 }, pc: { t: 'حبة/عبوة', q: 'عدد', d: 1 } };
+  const RKEY = 'vat_recipes';
+  let rows = [];
+  const loadAll = () => { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (e) { return {}; } };
+  const saveAll = o => { try { localStorage.setItem(RKEY, JSON.stringify(o)); return true; } catch (e) { return false; } };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function renderRows() {
+    $('ingBody').innerHTML = rows.map((r, i) => `<tr data-i="${i}">
+      <td><input data-k="name" value="${esc(r.name)}" placeholder="مثلاً: خبز"></td>
+      <td style="width:95px"><input class="n" data-k="price" inputmode="decimal" value="${esc(r.price)}" placeholder="0"></td>
+      <td style="width:105px"><select data-k="unit">${Object.keys(UNITS).map(u => `<option value="${u}"${r.unit === u ? ' selected' : ''}>${UNITS[u].t}</option>`).join('')}</select></td>
+      <td style="width:120px"><input class="n" data-k="qty" inputmode="decimal" value="${esc(r.qty)}" placeholder="${UNITS[r.unit].q}" title="${UNITS[r.unit].q}"></td>
+      <td class="cost" id="ic${i}"></td>
+      <td><button type="button" class="x" title="حذف">✕</button></td></tr>`).join('');
+    recalc();
+  }
+  $('ingBody').addEventListener('input', e => {
+    const tr = e.target.closest('tr'), k = e.target.dataset.k; if (!tr || !k) return;
+    rows[+tr.dataset.i][k] = e.target.value;
+    if (k === 'unit') { renderRows(); return; }
+    recalc();
+  });
+  $('ingBody').addEventListener('change', e => { if (e.target.dataset.k === 'unit') { rows[+e.target.closest('tr').dataset.i].unit = e.target.value; renderRows(); } });
+  $('ingBody').addEventListener('click', e => {
+    if (!e.target.classList.contains('x')) return;
+    rows.splice(+e.target.closest('tr').dataset.i, 1); if (!rows.length) rows.push(blank()); renderRows();
+  });
+  const blank = () => ({ name: '', price: '', unit: 'kg', qty: '' });
+  $('addIng').onclick = () => { rows.push(blank()); renderRows(); const ins = $('ingBody').querySelectorAll('tr:last-child input'); ins[0] && ins[0].focus(); };
+
+  let rSaleInc = true;
+  document.querySelectorAll('#rSaleInc button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#rSaleInc button').forEach(x => x.classList.toggle('on', x === b));
+    rSaleInc = b.dataset.inc === '1'; recalc();
+  });
+  ['priceInc', 'rSale', 'rTarget'].forEach(id => $(id).addEventListener('input', recalc));
+
+  function recalc() {
+    const r = rate(), inc = $('priceInc').checked;
+    document.querySelectorAll('.rp').forEach(x => x.textContent = Math.round(r * 10000) / 100);
+    let net = 0, any = false;
+    rows.forEach((row, i) => {
+      const p = num(row.price), q = num(row.qty), cell = $('ic' + i);
+      if (isFinite(p) && isFinite(q)) {
+        const c = (inc ? p / (1 + r) : p) / UNITS[row.unit].d * q;
+        net += c; any = true; if (cell) cell.textContent = fmtG(c);
+      } else if (cell) cell.textContent = '';
+    });
+    const vat = net * r;
+    $('rNet').textContent = any ? fmtG(net) : ''; $('rVat').textContent = any ? fmtG(vat) : ''; $('rGross').textContent = any ? fmtG(net + vat) : '';
+    const s = num($('rSale').value);
+    const sNet = isFinite(s) ? (rSaleInc ? s / (1 + r) : s) : NaN;
+    $('rsNet').textContent = fmt(sNet); $('rsVat').textContent = fmt(sNet * r); $('rsGross').textContent = fmt(sNet * (1 + r));
+    const ok = isFinite(sNet) && any;
+    const pr = ok ? sNet - net : NaN;
+    $('rProfit').textContent = fmt(pr); $('rProfit').className = 'n ' + (isFinite(pr) ? (pr < 0 ? 'neg' : 'pos') : '');
+    $('rFc').textContent = ok && sNet > 0 ? (Math.round(net / sNet * 1000) / 10) + '%' : '';
+    $('rDue').textContent = ok ? fmt(sNet * r - vat) : '';
+    const t = num($('rTarget').value) / 100;
+    $('rSug').textContent = any && t > 0 ? '← ' + fmt(net / t * (1 + r)) + ' بالضريبة (' + fmt(net / t) + ' بدونها)' : '';
+  }
+  // تغيير نسبة الضريبة فوق يحدّث الصنف كمان
+  $('rate').addEventListener('input', recalc);
+  document.querySelectorAll('.chips button').forEach(b => b.addEventListener('click', recalc));
+
+  function fillList(sel) {
+    const all = loadAll();
+    $('recList').innerHTML = '<option value="">— الأصناف المحفوظة (' + Object.keys(all).length + ') —</option>' +
+      Object.keys(all).sort((a, b) => a.localeCompare(b, 'ar')).map(n => `<option${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  }
+  function toast(msg) { $('toast').textContent = msg; $('toast').classList.add('show'); setTimeout(() => { $('toast').classList.remove('show'); $('toast').textContent = 'تم النسخ ✓'; }, 1500); }
+  function setRecipe(name, d) {
+    $('recName').value = name || '';
+    rows = d && d.rows && d.rows.length ? d.rows.map(x => Object.assign(blank(), x)) : [blank(), blank(), blank()];
+    $('priceInc').checked = d ? d.priceInc !== false : true;
+    $('rSale').value = d ? (d.sale || '') : '';
+    rSaleInc = d ? d.saleInc !== false : true;
+    document.querySelectorAll('#rSaleInc button').forEach(x => x.classList.toggle('on', (x.dataset.inc === '1') === rSaleInc));
+    renderRows();
+  }
+  $('recList').onchange = () => { const n = $('recList').value; if (n) setRecipe(n, loadAll()[n]); };
+  $('recNew').onclick = () => { setRecipe('', null); fillList(''); $('recName').focus(); };
+  $('recSave').onclick = () => {
+    const n = $('recName').value.trim(); if (!n) { toast('اكتب اسم الصنف أول'); $('recName').focus(); return; }
+    const all = loadAll();
+    all[n] = { rows: rows.filter(r => r.name || r.price || r.qty), priceInc: $('priceInc').checked, sale: $('rSale').value, saleInc: rSaleInc };
+    if (saveAll(all)) { fillList(n); toast('تم حفظ الصنف ✓'); } else toast('ما قدرت أحفظ في هذا المتصفح');
+  };
+  $('recDel').onclick = () => {
+    const n = $('recList').value || $('recName').value.trim(); const all = loadAll();
+    if (!n || !all[n]) { toast('اختار صنف محفوظ أول'); return; }
+    if (!confirm('حذف الصنف "' + n + '"؟')) return;
+    delete all[n]; saveAll(all); setRecipe('', null); fillList(''); toast('تم الحذف');
+  };
+  document.querySelectorAll('#pRec .box .n').forEach(el => el.onclick = () => {
+    if (!el.textContent) return;
+    navigator.clipboard && navigator.clipboard.writeText(el.textContent.replace(/[,%]/g, '')).then(() => toast('تم النسخ ✓'));
+  });
+  fillList(''); setRecipe('', null);
+  try { if (localStorage.getItem('vat_tab') === 'pRec') document.querySelector('.tab[data-tab="pRec"]').click(); } catch (e) {}
 </script>
 </body>
 </html>
