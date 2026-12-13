@@ -140,7 +140,7 @@
         </table>
       </div>
       <button type="button" class="btn-l" id="addIng" style="margin-top:10px">➕ إضافة مكوّن</button>
-      <div class="hint">مثال: خبز — سعر الشراء 12 لكل <b>كيلو</b> — الكمية 80 (جرام). صوص — 18 لكل <b>لتر</b> — 30 (مل). جبنة شرائح — 25 لكل <b>حبة/عبوة</b> — 0.1 (عُشر العبوة).</div>
+      <div class="hint">مثال: خبز — سعر الشراء 12 لكل <b>كيلو</b> — الكمية 80 (جرام). صوص — 18 لكل <b>لتر</b> — 30 (مل). خبز صامولي — كيس بـ 10 فيه 25 حبة: اختار <b>كيس/كرتون</b> واكتب فيه 25 — الكمية 1 (حبة).</div>
     </div>
 
     <div class="card">
@@ -322,7 +322,7 @@
 
   // ═════════ تكلفة صنف (مكونات) ═════════
   // الوحدات: سعر الشراء لكل (كيلو ← الكمية بالجرام) / (لتر ← بالمل) / (حبة ← بالعدد)
-  const UNITS = { kg: { t: 'كيلو', q: 'جرام', d: 1000 }, l: { t: 'لتر', q: 'مل', d: 1000 }, pc: { t: 'حبة/عبوة', q: 'عدد', d: 1 } };
+  const UNITS = { kg: { t: 'كيلو', q: 'جرام', d: 1000 }, l: { t: 'لتر', q: 'مل', d: 1000 }, pc: { t: 'حبة', q: 'عدد', d: 1 }, pack: { t: 'كيس/كرتون', q: 'عدد', d: 0 } };
   const RKEY = 'vat_recipes';
   let rows = [];
   const loadAll = () => { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (e) { return {}; } };
@@ -333,7 +333,7 @@
     $('ingBody').innerHTML = rows.map((r, i) => `<tr data-i="${i}">
       <td><input data-k="name" value="${esc(r.name)}" placeholder="مثلاً: خبز"></td>
       <td style="width:95px"><input class="n" data-k="price" inputmode="decimal" value="${esc(r.price)}" placeholder="0"></td>
-      <td style="width:105px"><select data-k="unit">${Object.keys(UNITS).map(u => `<option value="${u}"${r.unit === u ? ' selected' : ''}>${UNITS[u].t}</option>`).join('')}</select></td>
+      <td style="width:115px"><select data-k="unit">${Object.keys(UNITS).map(u => `<option value="${u}"${r.unit === u ? ' selected' : ''}>${UNITS[u].t}</option>`).join('')}</select>${r.unit === 'pack' ? `<input class="n" data-k="pack" inputmode="decimal" value="${esc(r.pack)}" placeholder="فيه كم حبة؟" title="عدد الحبات في الكيس/الكرتون" style="margin-top:4px"><div class="pp" id="pp${i}" style="font-size:12px;color:var(--muted)"></div>` : ''}</td>
       <td style="width:120px"><input class="n" data-k="qty" inputmode="decimal" value="${esc(r.qty)}" placeholder="${UNITS[r.unit].q}" title="${UNITS[r.unit].q}"></td>
       <td class="cost" id="ic${i}"></td>
       <td><button type="button" class="x" title="حذف">✕</button></td></tr>`).join('');
@@ -365,9 +365,11 @@
     document.querySelectorAll('.rp').forEach(x => x.textContent = Math.round(r * 10000) / 100);
     let net = 0, any = false;
     rows.forEach((row, i) => {
-      const p = num(row.price), q = num(row.qty), cell = $('ic' + i);
-      if (isFinite(p) && isFinite(q)) {
-        const c = (inc ? p / (1 + r) : p) / UNITS[row.unit].d * q;
+      const p = num(row.price), q = num(row.qty), cell = $('ic' + i), pp = $('pp' + i);
+      const d = row.unit === 'pack' ? num(row.pack) : UNITS[row.unit].d;
+      if (pp) pp.textContent = isFinite(p) && d > 0 ? 'الحبة ' + fmtG(p / d) : '';
+      if (isFinite(p) && isFinite(q) && d > 0) {
+        const c = (inc ? p / (1 + r) : p) / d * q;
         net += c; any = true; if (cell) cell.textContent = fmtG(c);
       } else if (cell) cell.textContent = '';
     });
