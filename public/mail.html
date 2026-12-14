@@ -101,6 +101,12 @@
         <option value="app">برنامج Outlook على الجهاز</option>
       </select>
     </div>
+    <label class="cap" for="mode">طريقة وضع المستلمين</label>
+    <select id="mode" class="f">
+      <option value="bcc">نسخة مخفية (BCC) — ما أحد يشوف الباقين، لكن تلصقها بنفسك (Ctrl+V)</option>
+      <option value="to">كلهم في «إلى» — تلقائي بالكامل، لكن كل موظف يشوف ايميلات الباقين</option>
+      <option value="one">رسالة لكل موظف لحاله — تلقائي وخاص، تضغط إرسال لكل واحد</option>
+    </select>
     <div class="hint">الرسالة تنرسل من الايميل اللي <b>مسجّل دخول فيه</b> في Outlook على هذا الجهاز، وتنحفظ في <b>العناصر المرسلة</b> تلقائياً.
       ايميل المؤسسة يوضع في خانة <b>إلى</b>، والموظفين في <b>BCC (نسخة مخفية)</b> — ما أحد يشوف ايميلات الباقين.</div>
   </div>
@@ -200,6 +206,8 @@
   $('via').value = get('mail_via', 'web');
   $('org').addEventListener('input', () => { put('mail_org', $('org').value.trim()); renderSend(); });
   $('via').addEventListener('change', () => { put('mail_via', $('via').value); renderSend(); });
+  $('mode').value = get('mail_mode', 'bcc');
+  $('mode').addEventListener('change', () => { put('mail_mode', $('mode').value); renderSend(); });
 
   // ───── الموظفين ─────
   // {id, name, email, group, sel}
@@ -340,7 +348,10 @@
   // حد طول الرابط: المتصفح/Outlook يقبل روابط طويلة لكن برنامج البريد (mailto) على ويندوز حدّه ~2000 حرف
   const LIMIT = { web: 7000, o365: 7000, app: 1900 };
   function link(via, to, bcc, subj, body) {
-    const e = encodeURIComponent;
+    const e = encodeURIComponent, mode = $('mode').value;
+    // «إلى» أو «لكل موظف»: المستلمون في خانة إلى (Outlook على المتصفح يتجاهل bcc في الرابط)
+    if (mode !== 'bcc') { to = bcc.join(via === 'app' ? ',' : ';'); bcc = []; }
+    if (via === 'app' && !bcc.length) return 'mailto:' + to.split(',').map(e).join(',') + '?subject=' + e(subj) + '&body=' + e(body);
     if (via === 'app') return 'mailto:' + e(to) + '?bcc=' + bcc.map(e).join(',') + '&subject=' + e(subj) + '&body=' + e(body);
     const base = via === 'o365' ? 'https://outlook.office.com/mail/deeplink/compose' : 'https://outlook.live.com/mail/0/deeplink/compose';
     return base + '?to=' + e(to) + '&bcc=' + e(bcc.join(';')) + '&subject=' + e(subj) + '&body=' + e(body);
@@ -357,6 +368,15 @@
     if (!subj.trim()) { box.innerHTML = '<div class="empty">اكتب <b>موضوع</b> الرسالة.</div>'; return; }
     // تقسيم لدفعات حسب طول الرابط
     batches = []; let cur = [];
+    const mode = $('mode').value;
+    if (mode === 'one') {
+      batches = sel.map(m => [m]);
+      const nm = m => (emps.find(x => x.email === m) || {}).name || m;
+      box.innerHTML = batches.map((b, i) => `<div class="batch"><div class="row">
+          <span style="flex:1"><b>${esc(nm(b[0]))}</b> <small style="color:var(--muted);direction:ltr;display:inline-block">${esc(b[0])}</small></span>
+          <button class="btn-a" data-open="${i}">📤 فتح</button></div></div>`).join('');
+      return;
+    }
     sel.forEach(m => {
       if (cur.length && link(via, to, cur.concat(m), subj, body).length > LIMIT[via]) { batches.push(cur); cur = []; }
       cur.push(m);
@@ -384,7 +404,8 @@
     a.target = via === 'app' ? '_top' : '_blank';
     document.body.appendChild(a); a.click(); a.remove();
     const fb = o.closest('.batch').querySelector('.fb') || o.closest('.batch').appendChild(Object.assign(document.createElement('div'), { className: 'hint fb' }));
-    fb.innerHTML = `ما فتحت الرسالة؟ <a href="${esc(url)}" target="${a.target}" rel="noopener">اضغط هنا</a>` +
+    fb.innerHTML = ($('mode').value === 'bcc' && via !== 'app' ? `<div style="color:var(--err);font-weight:700;font-size:14px">⬅️ في Outlook: اضغط «نسخة مخفية» ثم Ctrl+V (الايميلات منسوخة) ثم إرسال</div>` : '') +
+      `ما فتحت الرسالة؟ <a href="${esc(url)}" target="${a.target}" rel="noopener">اضغط هنا</a>` +
       (via === 'app' ? ' — أو غيّر الاختيار فوق إلى <b>Outlook على المتصفح</b> (برنامج البريد الافتراضي في الجهاز ممكن يكون مو Outlook).' : '');
     const log = get('mail_log', []);
     log.unshift({ t: Date.now(), subj, n: b.length, part: batches.length > 1 ? (i + 1) + '/' + batches.length : '' });
