@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>رسائل الموظفين</title>
+<meta name="description" content="إرسال رسالة واحدة من ايميل المؤسسة لمجموعة موظفين">
+<link rel="icon" type="image/svg+xml" href="/icons/mail.svg">
+<link rel="apple-touch-icon" href="/icons/mail.svg">
+<meta name="theme-color" content="#0f2942">
+<!-- رسائل الموظفين: صفحة مستقلة بدون تسجيل دخول.
+     لا ترسل بنفسها ولا تحفظ أي كلمة سر — تجهّز الرسالة (المستلمون في BCC) وتفتحها في Outlook،
+     والمستخدم يضغط "إرسال" من ايميل المؤسسة → تنحفظ في "المرسلة" تلقائياً.
+     قائمة الموظفين والقوالب والسجل محفوظة في المتصفح (localStorage) — مع تصدير/استيراد للنقل بين الأجهزة. -->
+<style>
+  :root {
+    --brand: #0f2942; --bg: #f3f5f8; --card: #ffffff; --text: #1b2430; --muted: #6b7585;
+    --line: #dfe3ea; --ok: #0a7d45; --err: #c62828; --accent: #1f6fb2; --field: #f8fafc; --soft: #eef4fb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0d1520; --card: #16212f; --text: #e8edf3; --muted: #93a0b2;
+            --line: #263345; --ok: #4cc38a; --err: #ff6b6b; --accent: #6cb4f0; --field: #1b2838; --soft: #1a2a3d; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif; }
+  header { background: var(--brand); color: #fff; padding: 10px 16px; display: flex; align-items: center; gap: 10px;
+    font-size: 19px; font-weight: 700; }
+  header .ttl { flex: 1; text-align: center; }
+  header .sp { width: 120px; }
+  .back { display: inline-flex; align-items: center; gap: 6px; width: 120px; justify-content: center; padding: 7px 10px; border-radius: 9px;
+    border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .back:hover { background: rgba(255,255,255,.2); }
+  @media (max-width: 520px) { header .sp { display: none; } .back { width: auto; } header .ttl { font-size: 16px; } }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 12px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+  .card h2 .cnt { font-size: 13px; font-weight: 600; color: #fff; background: var(--accent); border-radius: 20px; padding: 2px 10px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row > * { flex: 1; min-width: 140px; }
+  input.f, select.f, textarea.f { font: inherit; font-size: 15px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px;
+    background: var(--field); color: var(--text); width: 100%; outline: none; }
+  input.f:focus, select.f:focus, textarea.f:focus { border-color: var(--accent); }
+  input.ltr { direction: ltr; text-align: left; }
+  textarea.f { min-height: 170px; resize: vertical; line-height: 1.7; }
+  label.cap { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 5px; }
+  .btn-g, .btn-l, .btn-d, .btn-a { font: inherit; font-size: 14px; padding: 9px 14px; border-radius: 9px; cursor: pointer;
+    border: 1px solid var(--line); flex: 0 0 auto; min-width: 0; }
+  .btn-g { background: var(--ok); color: #fff; border-color: var(--ok); font-weight: 700; }
+  .btn-a { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
+  .btn-l { background: var(--field); color: var(--text); }
+  .btn-d { background: var(--field); color: var(--err); }
+  .big { font-size: 16px; padding: 12px 16px; }
+  .list { border: 1px solid var(--line); border-radius: 10px; max-height: 360px; overflow-y: auto; margin-top: 10px; }
+  .emp { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-top: 1px solid var(--line); }
+  .emp:first-child { border-top: 0; }
+  .emp input[type=checkbox] { width: 19px; height: 19px; flex: 0 0 auto; }
+  .emp .nm { flex: 1; min-width: 0; }
+  .emp .nm b { display: block; font-size: 15px; }
+  .emp .nm span { font-size: 13px; color: var(--muted); direction: ltr; display: inline-block; }
+  .emp .gp { font-size: 12px; background: var(--soft); color: var(--accent); border-radius: 20px; padding: 2px 9px; white-space: nowrap; }
+  .emp .ic { border: 0; background: none; cursor: pointer; font-size: 16px; padding: 4px 6px; color: var(--muted); }
+  .emp .ic.x { color: var(--err); }
+  .emp.off { opacity: .55; }
+  .empty { padding: 18px; text-align: center; color: var(--muted); font-size: 14px; }
+  .hint { color: var(--muted); font-size: 12.5px; margin-top: 10px; line-height: 1.7; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chips button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--field); color: var(--text);
+    border-radius: 20px; padding: 4px 11px; cursor: pointer; }
+  .chips button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--accent); font-size: 14px; font-weight: 600; }
+  .batch { border: 1px dashed var(--line); border-radius: 10px; padding: 10px; margin-top: 10px; }
+  .batch .t { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+  .log { font-size: 13.5px; }
+  .log div { padding: 7px 0; border-top: 1px solid var(--line); display: flex; gap: 10px; }
+  .log div:first-child { border-top: 0; }
+  .log .d { color: var(--muted); direction: ltr; white-space: nowrap; }
+  .preview { background: var(--soft); border-radius: 10px; padding: 12px; white-space: pre-wrap; font-size: 14px; line-height: 1.7; margin-top: 10px; }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ok); color: #fff;
+    padding: 8px 16px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 9; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <button class="back" type="button" onclick="goHome()" title="الرجوع إلى القائمة الرئيسية">→ القائمة الرئيسية</button>
+  <span class="ttl">✉️ رسائل الموظفين</span>
+  <span class="sp"></span>
+</header>
+<main>
+
+  <!-- إعداد ايميل المؤسسة -->
+  <div class="card">
+    <h2>📮 ايميل المؤسسة</h2>
+    <div class="row">
+      <input id="org" class="f ltr" type="email" placeholder="example@outlook.com" autocomplete="off">
+      <select id="via" class="f" style="flex:0 0 230px">
+        <option value="web">Outlook على المتصفح (outlook.com)</option>
+        <option value="o365">Outlook 365 للأعمال (office.com)</option>
+        <option value="app">برنامج Outlook على الجهاز</option>
+      </select>
+    </div>
+    <div class="hint">الرسالة تنرسل من الايميل اللي <b>مسجّل دخول فيه</b> في Outlook على هذا الجهاز، وتنحفظ في <b>العناصر المرسلة</b> تلقائياً.
+      ايميل المؤسسة يوضع في خانة <b>إلى</b>، والموظفين في <b>BCC (نسخة مخفية)</b> — ما أحد يشوف ايميلات الباقين.</div>
+  </div>
+
+  <!-- الموظفين -->
+  <div class="card">
+    <h2>👥 المستلمون <span class="cnt" id="selCnt">0</span></h2>
+    <div class="row">
+      <input id="q" class="f" placeholder="🔍 بحث بالاسم أو الايميل">
+      <button class="btn-l" id="selAll">تحديد الكل</button>
+      <button class="btn-l" id="selNone">إلغاء التحديد</button>
+    </div>
+    <div class="chips" id="groups"></div>
+    <div class="list" id="list"></div>
+
+    <details id="addBox">
+      <summary>➕ إضافة / تعديل موظف</summary>
+      <div class="row" style="margin-top:10px">
+        <input id="eName" class="f" placeholder="الاسم">
+        <input id="eMail" class="f ltr" type="email" placeholder="email@example.com">
+        <input id="eGroup" class="f" placeholder="الفرع / القسم (اختياري)" list="gList">
+        <datalist id="gList"></datalist>
+        <button class="btn-g" id="eSave">حفظ</button>
+      </div>
+    </details>
+
+    <details>
+      <summary>📋 إضافة مجموعة دفعة وحدة (لصق من Excel)</summary>
+      <textarea id="bulk" class="f" style="min-height:110px;margin-top:10px;direction:rtl" placeholder="كل موظف في سطر:  الاسم , الايميل , الفرع
+أحمد محمد , ahmed@gmail.com , الفرع الرئيسي
+أو انسخ 3 أعمدة من Excel والصقها هنا"></textarea>
+      <button class="btn-g" id="bulkAdd" style="margin-top:8px">إضافة</button>
+    </details>
+
+    <details>
+      <summary>🔁 نقل القائمة لجهاز ثاني (تصدير / استيراد)</summary>
+      <div class="row" style="margin-top:10px">
+        <button class="btn-l" id="exp">⬇️ تصدير ملف Excel (CSV)</button>
+        <label class="btn-l" style="text-align:center">⬆️ استيراد ملف<input type="file" id="imp" accept=".csv,.txt" hidden></label>
+      </div>
+      <div class="hint">القائمة محفوظة في هذا المتصفح فقط. للنقل: صدّرها هنا، وعلى الجهاز الثاني اضغط استيراد واختار الملف.</div>
+    </details>
+  </div>
+
+  <!-- الرسالة -->
+  <div class="card">
+    <h2>📝 الرسالة</h2>
+    <div class="row">
+      <select id="tpl" class="f"></select>
+      <button class="btn-l" id="tplSave">💾 حفظ كقالب</button>
+      <button class="btn-d" id="tplDel">حذف القالب</button>
+    </div>
+    <label class="cap" for="month">الشهر — يُكتب مكان <b>{الشهر}</b> في الرسالة</label>
+    <input id="month" class="f">
+    <label class="cap" for="subj">الموضوع</label>
+    <input id="subj" class="f">
+    <label class="cap" for="body">نص الرسالة</label>
+    <textarea id="body" class="f"></textarea>
+    <details>
+      <summary>👁️ معاينة الرسالة كما ستصل</summary>
+      <div class="preview" id="prev"></div>
+    </details>
+  </div>
+
+  <!-- الإرسال -->
+  <div class="card">
+    <h2>📤 الإرسال</h2>
+    <div id="send"></div>
+    <div class="hint">
+      1) اضغط زر الفتح ← تفتح رسالة جديدة في Outlook فيها كل شي جاهز. &nbsp;2) راجعها واضغط <b>إرسال</b>.<br>
+      إذا خانة <b>BCC</b> طلعت فاضية: الايميلات <b>منسوخة تلقائياً</b> — افتح BCC في Outlook واضغط <b>Ctrl+V</b>.<br>
+      لو المستلمين كثير، تنقسم الرسالة لدفعات — أرسل كل دفعة لحالها.
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🕘 سجل الإرسال <small style="font-weight:400;color:var(--muted);font-size:12px">(على هذا الجهاز)</small></h2>
+    <div class="log" id="log"></div>
+  </div>
+</main>
+<div id="toast"></div>
+
+<script>
+  function goHome() {
+    try { if (window.top !== window.self) { window.top.postMessage({ type: 'all:home' }, location.origin); return; } } catch (e) {}
+    location.href = '/';
+  }
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const get = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  function toast(m) { $('toast').textContent = m; $('toast').classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('show'), 1800); }
+  const okMail = s => /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(s);
+
+  // ───── الإعداد ─────
+  $('org').value = get('mail_org', '');
+  $('via').value = get('mail_via', 'web');
+  $('org').addEventListener('input', () => { put('mail_org', $('org').value.trim()); renderSend(); });
+  $('via').addEventListener('change', () => { put('mail_via', $('via').value); renderSend(); });
+
+  // ───── الموظفين ─────
+  // {id, name, email, group, sel}
+  let emps = get('mail_emps', []);
+  let editId = null, groupF = '';
+  const saveEmps = () => put('mail_emps', emps);
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  function renderList() {
+    const q = $('q').value.trim().toLowerCase();
+    const groups = [...new Set(emps.map(e => e.group).filter(Boolean))].sort();
+    $('groups').innerHTML = groups.length ? ['<button data-g="" class="' + (groupF ? '' : 'on') + '">الكل</button>']
+      .concat(groups.map(g => `<button data-g="${esc(g)}" class="${groupF === g ? 'on' : ''}">${esc(g)} (${emps.filter(e => e.group === g).length})</button>`)).join('') : '';
+    $('gList').innerHTML = groups.map(g => `<option value="${esc(g)}">`).join('');
+    const vis = shown(q);
+    $('list').innerHTML = !emps.length ? '<div class="empty">ما فيه موظفين لسه — أضفهم من «إضافة موظف» أو «إضافة مجموعة» تحت.</div>'
+      : !vis.length ? '<div class="empty">ما فيه نتائج</div>'
+      : vis.map(e => `<label class="emp ${e.sel ? '' : 'off'}" data-id="${e.id}">
+          <input type="checkbox" ${e.sel ? 'checked' : ''}>
+          <div class="nm"><b>${esc(e.name || '—')}</b><span>${esc(e.email)}</span></div>
+          ${e.group ? `<span class="gp">${esc(e.group)}</span>` : ''}
+          <button type="button" class="ic" data-a="edit" title="تعديل">✏️</button>
+          <button type="button" class="ic x" data-a="del" title="حذف">✕</button></label>`).join('');
+    $('selCnt').textContent = emps.filter(e => e.sel).length + ' / ' + emps.length;
+    renderSend();
+  }
+  function shown(q) {
+    q = q == null ? $('q').value.trim().toLowerCase() : q;
+    return emps.filter(e => (!groupF || e.group === groupF) && (!q || (e.name + ' ' + e.email).toLowerCase().includes(q)));
+  }
+  $('q').addEventListener('input', renderList);
+  $('groups').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; groupF = b.dataset.g; renderList(); });
+  $('selAll').onclick = () => { shown().forEach(e => e.sel = true); saveEmps(); renderList(); };
+  $('selNone').onclick = () => { shown().forEach(e => e.sel = false); saveEmps(); renderList(); };
+  $('list').addEventListener('click', ev => {
+    const row = ev.target.closest('.emp'); if (!row) return;
+    const e = emps.find(x => x.id === row.dataset.id); if (!e) return;
+    const a = ev.target.closest('[data-a]');
+    if (a) {
+      ev.preventDefault();
+      if (a.dataset.a === 'del') {
+        if (!confirm('حذف ' + (e.name || e.email) + '؟')) return;
+        emps = emps.filter(x => x !== e); saveEmps(); renderList(); return;
+      }
+      editId = e.id; $('eName').value = e.name; $('eMail').value = e.email; $('eGroup').value = e.group || '';
+      $('addBox').open = true; $('eSave').textContent = 'حفظ التعديل'; $('eName').focus(); return;
+    }
+    if (ev.target.type === 'checkbox') { e.sel = ev.target.checked; saveEmps(); renderList(); }
+  });
+
+  function addOne(name, email, group) {
+    email = String(email || '').trim().toLowerCase();
+    if (!okMail(email)) return 'bad';
+    const ex = emps.find(x => x.email === email);
+    if (ex) { if (name) ex.name = name; if (group) ex.group = group; return 'upd'; }
+    emps.push({ id: uid(), name: (name || '').trim(), email, group: (group || '').trim(), sel: true }); return 'new';
+  }
+  $('eSave').onclick = () => {
+    const name = $('eName').value.trim(), email = $('eMail').value.trim().toLowerCase(), group = $('eGroup').value.trim();
+    if (!okMail(email)) { toast('الايميل غير صحيح'); $('eMail').focus(); return; }
+    if (editId) {
+      const e = emps.find(x => x.id === editId);
+      if (emps.some(x => x.email === email && x.id !== editId)) { toast('هذا الايميل موجود عند موظف ثاني'); return; }
+      Object.assign(e, { name, email, group });
+    } else addOne(name, email, group);
+    editId = null; $('eSave').textContent = 'حفظ'; ['eName', 'eMail'].forEach(i => $(i).value = '');
+    saveEmps(); renderList(); toast('تم الحفظ ✓'); $('eName').focus();
+  };
+  [$('eName'), $('eMail'), $('eGroup')].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') $('eSave').click(); }));
+
+  // سطر → [اسم, ايميل, فرع] — يقبل فاصلة / تاب / فاصلة منقوطة، وترتيب الأعمدة ما يهم (الايميل يُكتشف تلقائياً)
+  function parseLines(txt) {
+    let n = 0, u = 0, bad = 0;
+    txt.split(/\r?\n/).forEach(line => {
+      if (!line.trim()) return;
+      const parts = line.split(/[\t,;،]/).map(s => s.trim().replace(/^"|"$/g, ''));
+      const i = parts.findIndex(okMail);
+      if (i < 0) { if (!/ايميل|email|الاسم/i.test(line)) bad++; return; }
+      const rest = parts.filter((_, k) => k !== i && _);
+      const r = addOne(rest[0] || '', parts[i], rest[1] || '');
+      r === 'new' ? n++ : r === 'upd' ? u++ : bad++;
+    });
+    saveEmps(); renderList();
+    return `أُضيف ${n}` + (u ? ` • حُدّث ${u}` : '') + (bad ? ` • ${bad} سطر بدون ايميل صحيح` : '');
+  }
+  $('bulkAdd').onclick = () => { if (!$('bulk').value.trim()) return; toast(parseLines($('bulk').value)); $('bulk').value = ''; };
+  $('exp').onclick = () => {
+    if (!emps.length) { toast('القائمة فاضية'); return; }
+    const q = s => '"' + String(s || '').replace(/"/g, '""') + '"';
+    const csv = '﻿' + 'الاسم,الايميل,الفرع\r\n' + emps.map(e => [e.name, e.email, e.group].map(q).join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'ايميلات-الموظفين.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  $('imp').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader(); r.onload = () => { toast(parseLines(String(r.result).replace(/^﻿/, ''))); e.target.value = ''; }; r.readAsText(f, 'utf-8');
+  };
+
+  // ───── القوالب ─────
+  const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const d0 = new Date(); $('month').value = MONTHS[d0.getMonth()] + ' ' + d0.getFullYear();
+  const BUILTIN = {
+    'تم إيداع الراتب': {
+      subj: 'تم إيداع راتب شهر {الشهر}',
+      body: 'السلام عليكم ورحمة الله وبركاته،\n\nنفيدكم بأنه تم إيداع راتب شهر {الشهر} وتسليمه.\nنأمل التأكد من وصوله، وفي حال وجود أي ملاحظة يرجى التواصل مع الإدارة.\n\nمع خالص التحية،\nالإدارة'
+    },
+    'تعميم عام': {
+      subj: 'تعميم إداري',
+      body: 'السلام عليكم ورحمة الله وبركاته،\n\nنحيطكم علماً بـ ...\n\nمع خالص التحية،\nالإدارة'
+    },
+    'رسالة فارغة': { subj: '', body: '' }
+  };
+  let tpls = get('mail_tpls', {});
+  function fillTpl(sel) {
+    const names = Object.keys(BUILTIN).concat(Object.keys(tpls).filter(n => !BUILTIN[n]));
+    $('tpl').innerHTML = names.map(n => `<option${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  }
+  function loadTpl(n) {
+    const t = tpls[n] || BUILTIN[n]; if (!t) return;
+    $('subj').value = t.subj; $('body').value = t.body; put('mail_tpl', n); renderSend();
+  }
+  $('tpl').onchange = () => loadTpl($('tpl').value);
+  $('tplSave').onclick = () => {
+    const n = prompt('اسم القالب:', BUILTIN[$('tpl').value] ? '' : $('tpl').value); if (!n || !n.trim()) return;
+    tpls[n.trim()] = { subj: $('subj').value, body: $('body').value }; put('mail_tpls', tpls); fillTpl(n.trim()); put('mail_tpl', n.trim()); toast('تم حفظ القالب ✓');
+  };
+  $('tplDel').onclick = () => {
+    const n = $('tpl').value;
+    if (BUILTIN[n] && !tpls[n]) { toast('هذا قالب أساسي ما ينحذف'); return; }
+    if (!confirm('حذف القالب "' + n + '"؟')) return;
+    delete tpls[n]; put('mail_tpls', tpls); fillTpl(Object.keys(BUILTIN)[0]); loadTpl(Object.keys(BUILTIN)[0]);
+  };
+  const fill = s => s.replace(/\{الشهر\}/g, $('month').value.trim());
+  ['subj', 'body', 'month'].forEach(i => $(i).addEventListener('input', renderSend));
+
+  // ───── الإرسال ─────
+  // حد طول الرابط: المتصفح/Outlook يقبل روابط طويلة لكن برنامج البريد (mailto) على ويندوز حدّه ~2000 حرف
+  const LIMIT = { web: 7000, o365: 7000, app: 1900 };
+  function link(via, to, bcc, subj, body) {
+    const e = encodeURIComponent;
+    if (via === 'app') return 'mailto:' + e(to) + '?bcc=' + bcc.map(e).join(',') + '&subject=' + e(subj) + '&body=' + e(body);
+    const base = via === 'o365' ? 'https://outlook.office.com/mail/deeplink/compose' : 'https://outlook.live.com/mail/0/deeplink/compose';
+    return base + '?to=' + e(to) + '&bcc=' + e(bcc.join(';')) + '&subject=' + e(subj) + '&body=' + e(body);
+  }
+  let batches = [];
+  function renderSend() {
+    const to = $('org').value.trim(), via = $('via').value;
+    const sel = emps.filter(e => e.sel).map(e => e.email);
+    const subj = fill($('subj').value), body = fill($('body').value);
+    $('prev').textContent = (subj ? 'الموضوع: ' + subj + '\n\n' : '') + body;
+    const box = $('send');
+    if (!okMail(to)) { box.innerHTML = '<div class="empty">اكتب <b>ايميل المؤسسة</b> فوق أول.</div>'; return; }
+    if (!sel.length) { box.innerHTML = '<div class="empty">حدد مستلم واحد على الأقل.</div>'; return; }
+    if (!subj.trim()) { box.innerHTML = '<div class="empty">اكتب <b>موضوع</b> الرسالة.</div>'; return; }
+    // تقسيم لدفعات حسب طول الرابط
+    batches = []; let cur = [];
+    sel.forEach(m => {
+      if (cur.length && link(via, to, cur.concat(m), subj, body).length > LIMIT[via]) { batches.push(cur); cur = []; }
+      cur.push(m);
+    });
+    if (cur.length) batches.push(cur);
+    const tooLong = link(via, to, [sel[0]], subj, body).length > LIMIT[via];
+    box.innerHTML = (tooLong ? '<div class="hint" style="color:var(--err)">⚠️ نص الرسالة طويل جداً لبرنامج البريد — قصّره أو اختار «Outlook على المتصفح».</div>' : '') +
+      batches.map((b, i) => `<div class="batch">
+        <div class="t">${batches.length > 1 ? 'دفعة ' + (i + 1) + ' من ' + batches.length + ' — ' : ''}${b.length} مستلم</div>
+        <div class="row">
+          <button class="btn-a big" data-open="${i}">📤 فتح الرسالة في Outlook</button>
+          <button class="btn-l" data-copy="${i}">📋 نسخ الايميلات</button>
+        </div></div>`).join('');
+  }
+  $('send').addEventListener('click', ev => {
+    const o = ev.target.closest('[data-open]'), c = ev.target.closest('[data-copy]');
+    if (c) { copy(batches[+c.dataset.copy]); return; }
+    if (!o) return;
+    const i = +o.dataset.open, b = batches[i], via = $('via').value;
+    const subj = fill($('subj').value), body = fill($('body').value);
+    copy(b, true);
+    const url = link(via, $('org').value.trim(), b, subj, body);
+    if (via === 'app') location.href = url; else window.open(url, '_blank');
+    const log = get('mail_log', []);
+    log.unshift({ t: Date.now(), subj, n: b.length, part: batches.length > 1 ? (i + 1) + '/' + batches.length : '' });
+    put('mail_log', log.slice(0, 100)); renderLog();
+    o.textContent = '✓ تم الفتح — اضغط إرسال في Outlook'; o.classList.replace('btn-a', 'btn-g');
+  });
+  function copy(list, quiet) {
+    const txt = list.join('; ');
+    const done = () => { if (!quiet) toast('تم نسخ ' + list.length + ' ايميل ✓'); };
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, () => {});
+  }
+  function renderLog() {
+    const log = get('mail_log', []);
+    $('log').innerHTML = log.length ? log.map(l => `<div><span class="d">${new Date(l.t).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+      <span style="flex:1">${esc(l.subj)}</span><span>${l.n} مستلم${l.part ? ' (دفعة ' + l.part + ')' : ''}</span></div>`).join('')
+      : '<div class="empty" style="display:block">ما فيه رسائل لسه</div>';
+  }
+
+  fillTpl(get('mail_tpl', 'تم إيداع الراتب'));
+  loadTpl($('tpl').value);
+  renderList(); renderLog();
+</script>
+</body>
+</html>

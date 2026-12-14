@@ -117,5 +117,13 @@ window.ALL_MODULES = [
     icon: 'fa-percent',
     color: '#c2255c',
     path: '/vat.html'
+  },
+  {
+    id: 'mail',
+    title: 'رسائل الموظفين',
+    description: 'إرسال رسالة واحدة من ايميل المؤسسة لكل الموظفين أو لمستلمين محددين (مثل: تم إيداع الراتب)',
+    icon: 'fa-envelope',
+    color: '#0b7285',
+    path: '/mail.html'
   }
 ];
