@@ -108,7 +108,7 @@
       <option value="one">رسالة لكل موظف لحاله — تلقائي وخاص، تضغط إرسال لكل واحد</option>
     </select>
     <div class="hint">الرسالة تنرسل من الايميل اللي <b>مسجّل دخول فيه</b> في Outlook على هذا الجهاز، وتنحفظ في <b>العناصر المرسلة</b> تلقائياً.
-      ايميل المؤسسة يوضع في خانة <b>إلى</b>، والموظفين في <b>BCC (نسخة مخفية)</b> — ما أحد يشوف ايميلات الباقين.</div>
+      <span id="modeHint"></span></div>
   </div>
 
   <!-- الموظفين -->
@@ -363,12 +363,14 @@
     const subj = fill($('subj').value), body = fill($('body').value);
     $('prev').textContent = (subj ? 'الموضوع: ' + subj + '\n\n' : '') + body;
     const box = $('send');
+    $('modeHint').innerHTML = { bcc: 'ايميل المؤسسة في خانة <b>إلى</b>، والموظفين تلصقهم في <b>نسخة مخفية</b>.', to: 'كل الموظفين في خانة <b>إلى</b>.', one: 'كل موظف تنفتح له رسالة لحاله وايميله في خانة <b>إلى</b>.' }[$('mode').value];
     if (!okMail(to)) { box.innerHTML = '<div class="empty">اكتب <b>ايميل المؤسسة</b> فوق أول.</div>'; return; }
     if (!sel.length) { box.innerHTML = '<div class="empty">حدد مستلم واحد على الأقل.</div>'; return; }
     if (!subj.trim()) { box.innerHTML = '<div class="empty">اكتب <b>موضوع</b> الرسالة.</div>'; return; }
     // تقسيم لدفعات حسب طول الرابط
     batches = []; let cur = [];
     const mode = $('mode').value;
+    renderSend.h ={ bcc: 'ايميل المؤسسة في خانة <b>إلى</b>، والموظفين تلصقهم في <b>نسخة مخفية</b>.', to: 'كل الموظفين في خانة <b>إلى</b>.', one: 'كل موظف تنفتح له رسالة لحاله وايميله في خانة <b>إلى</b>.' }[mode];
     if (mode === 'one') {
       batches = sel.map(m => [m]);
       const nm = m => (emps.find(x => x.email === m) || {}).name || m;
