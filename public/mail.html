@@ -370,7 +370,6 @@
     // تقسيم لدفعات حسب طول الرابط
     batches = []; let cur = [];
     const mode = $('mode').value;
-    renderSend.h ={ bcc: 'ايميل المؤسسة في خانة <b>إلى</b>، والموظفين تلصقهم في <b>نسخة مخفية</b>.', to: 'كل الموظفين في خانة <b>إلى</b>.', one: 'كل موظف تنفتح له رسالة لحاله وايميله في خانة <b>إلى</b>.' }[mode];
     if (mode === 'one') {
       batches = sel.map(m => [m]);
       const nm = m => (emps.find(x => x.email === m) || {}).name || m;
