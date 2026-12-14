@@ -379,7 +379,13 @@
     const subj = fill($('subj').value), body = fill($('body').value);
     copy(b, true);
     const url = link(via, $('org').value.trim(), b, subj, body);
-    if (via === 'app') location.href = url; else window.open(url, '_blank');
+    // رابط حقيقي (<a>) أضمن من window.open — ويفتح في النافذة العليا حتى لو الصفحة داخل المنصة
+    const a = document.createElement('a'); a.href = url; a.rel = 'noopener';
+    a.target = via === 'app' ? '_top' : '_blank';
+    document.body.appendChild(a); a.click(); a.remove();
+    const fb = o.closest('.batch').querySelector('.fb') || o.closest('.batch').appendChild(Object.assign(document.createElement('div'), { className: 'hint fb' }));
+    fb.innerHTML = `ما فتحت الرسالة؟ <a href="${esc(url)}" target="${a.target}" rel="noopener">اضغط هنا</a>` +
+      (via === 'app' ? ' — أو غيّر الاختيار فوق إلى <b>Outlook على المتصفح</b> (برنامج البريد الافتراضي في الجهاز ممكن يكون مو Outlook).' : '');
     const log = get('mail_log', []);
     log.unshift({ t: Date.now(), subj, n: b.length, part: batches.length > 1 ? (i + 1) + '/' + batches.length : '' });
     put('mail_log', log.slice(0, 100)); renderLog();
